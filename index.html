@@ -45,6 +45,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .ok{color:var(--ok)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
   display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav[hidden]{display:none}
 nav button{flex:1;background:none;border-radius:10px;padding:10px 4px;font-size:13px;color:var(--muted)}
 nav button.on{color:var(--accent);background:var(--bg)}
 .day{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -161,7 +162,8 @@ function dayCalc(date, ignoreRec){
   const night = type === "gece";
   const start = tmin(night ? S.nightStart : S.dayStart);
   let inM = tmin(rec.in), outM = tmin(rec.out);
-  if(night){ if(inM != null && inM < 720) inM += 1440; if(outM != null) outM += 1440; }
+  // gece: en erken girişten küçük çıkış saati ertesi güne aittir; büyükse aynı akşam erken çıkılmıştır
+  if(night){ if(inM != null && inM < 720) inM += 1440; if(outM != null && outM < tmin(S.nightEarliestIn)) outM += 1440; }
   const earliest = tmin(night ? S.nightEarliestIn : S.dayEarliestIn);
   const latest = tmin(night ? S.nightLatestOut : S.dayLatestOut) + (night ? 1440 : 0);
   if(inM != null && inM < earliest){ r.valid = false; r.issues.push(`Giriş ${night?S.nightEarliestIn:S.dayEarliestIn}'den önce basılmış`); }
