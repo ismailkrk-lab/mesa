@@ -427,6 +427,15 @@ function activeDate(){
   return t;
 }
 
+// vardiyanın en erken giriş saatine daha varsa bilgisini döner (gerçek saate göre)
+function earlyIn(date){
+  const type = dayCalc(date).type;
+  if(!isShiftType(type)) return null;
+  const at = type === "gece" ? settings.nightEarliestIn : settings.dayEarliestIn;
+  const left = tmin(at) - ((dnum(todayStr()) - dnum(date)) * 1440 + tmin(nowClock()));
+  return left > 0 ? { at, left } : null;
+}
+
 function renderToday(){
   const S = settings;
   if(!S.cycleStart){
@@ -466,7 +475,11 @@ function renderToday(){
     h += `<button class="block" data-act="edit" data-d="${date}" style="margin-bottom:14px">Bugüne kayıt ekle</button>`;
   } else {
     h += `<div class="card">`;
-    if(!rec.in && !rec.out) h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Şu anki saati kaydeder</small></button>`;
+    if(!rec.in && !rec.out){
+      const early = earlyIn(date);
+      h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Şu anki saati kaydeder</small></button>`;
+      if(early) h += `<div class="note warn" style="margin:14px 0">⚠ Henüz erken. En erken giriş <b>${esc(early.at)}</b> (${durTxt(early.left)} kaldı).</div>`;
+    }
     else if(rec.in && !rec.out) h += `<button class="cta out" data-act="punch" data-k="out" data-d="${date}">${ICON.out}Çıkış Yap<small>Şu anki saati kaydeder</small></button>`;
     else if(rec.in && rec.out && c.valid) h += `<div class="note ok center" style="margin:0 0 14px;font-size:21px">✓ Kayıt tamam</div>`;
     h += `<div class="times"><div><span>GİRİŞ</span><b>${esc(rec.in || "--:--")}</b></div><div><span>ÇIKIŞ</span><b>${esc(rec.out || "--:--")}</b></div></div>`;
@@ -613,6 +626,16 @@ function renderSettings(){
 // yanlışlıkla basmaya karşı onay
 function openPunch(date, k){
   const now = nowClock();
+  const early = k === "in" && earlyIn(date);
+  if(early){   // erken saatte kaydet düğmesi yok: yanlışlıkla basılırsa gün yanar
+    $dlg.innerHTML = `<div class="center"><h2 tabindex="-1" autofocus class="warn-t">⚠ Erken giriş!</h2>
+      <div style="font-size:60px;font-weight:800;line-height:1.2">${now}</div></div>
+      <div class="note warn center" style="margin:0 0 16px">En erken giriş saatin <b>${esc(early.at)}</b> (${durTxt(early.left)} kaldı). Daha erken basılan giriş, günü <b>çalışılmamış</b> saydırır.</div>
+      <button class="primary block" data-act="closeDlg">Tamam, bekleyeceğim</button>
+      <div style="height:10px"></div><button class="block" data-act="edit" data-d="${date}">Saati kendim yazacağım</button>`;
+    $dlg.showModal();
+    return;
+  }
   $dlg.innerHTML = `<div class="center"><h2 tabindex="-1" autofocus>${k === "in" ? "Giriş" : "Çıkış"} saati</h2>
     <div style="font-size:60px;font-weight:800;line-height:1.2">${now}</div>
     <p class="muted">${longDate(date)} için kaydedilsin mi?</p></div>
