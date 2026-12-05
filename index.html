@@ -271,7 +271,14 @@ function scheduled(date){
   return CYCLE[i];
 }
 
+// Bordro ile hesap arasındaki farkı kapatmak için güne elle eklenen saat düzeltmesi (+/−)
 function dayCalc(date, ignoreRec){
+  const r = dayCalc0(date, ignoreRec), adj = ignoreRec ? 0 : Number(r.rec.adj) || 0;
+  r.adj = adj; r.hours += adj;
+  return r;
+}
+
+function dayCalc0(date, ignoreRec){
   const S = settings, rec = ignoreRec ? {} : (days[date] || {});
   const sched = scheduled(date);
   const type = (rec.type && rec.type !== "auto") ? rec.type : sched;
@@ -360,7 +367,7 @@ function startData(){
 function stopData(){ unsubs.forEach(u => u()); unsubs = []; days = {}; settings = {...DEF}; holidays = parseHol(DEF.holidays); }
 
 async function saveDay(date, data){
-  const empty = (!data.type || data.type === "auto") && !data.in && !data.out && !data.note;
+  const empty = (!data.type || data.type === "auto") && !data.in && !data.out && !data.note && !data.adj;
   const ref = doc(db, "users", user.uid, "days", date);
   try{ empty ? await deleteDoc(ref) : await setDoc(ref, data); }
   catch(e){ toast("Kaydedilemedi: " + e.code); throw e; }
@@ -526,6 +533,7 @@ function dayRowHtml(c){
     if(!c.valid) info += `<div class="small err-t">Çalışılmamış sayılır</div>`;
     else if(c.issues.length) info += `<div class="small warn-t">⚠ ${esc(c.issues[0])}</div>`;
   } else if(c.hours) info = `<span class="muted">${H(c.hours)} saat sayılır</span>`;
+  if(c.adj) info += `<div class="small warn-t">Saat düzeltmesi: ${c.adj > 0 ? "+" : ""}${H(c.adj)} sa</div>`;
   if(c.rec.note) info += `<div class="muted small">${esc(c.rec.note)}</div>`;
   return `<button class="day" data-act="edit" data-d="${date}">
     <span class="d"><b>${+date.slice(8)}</b><span class="muted small">${wday(date)}</span></span>
@@ -548,7 +556,7 @@ function renderCal(){
     const mark = bad ? `<em class="err-t">!</em>` : done ? `<em class="ok-t">✓</em>` : "";
     return `<button data-act="edit" data-d="${c.date}" class="${c.date===t?"today":""} ${holName(c.date)?"hol":""}" aria-label="${longDate(c.date)}, ${LABEL[c.type]}">${mark}<b>${+c.date.slice(8)}</b><span class="dot ${c.type}"></span></button>`;
   }).join("");
-  const noted = m.list.filter(c => c.rec.in || c.rec.out || c.rec.note || (c.rec.type && c.rec.type !== "auto") || holName(c.date));
+  const noted = m.list.filter(c => c.rec.in || c.rec.out || c.rec.note || c.rec.adj || (c.rec.type && c.rec.type !== "auto") || holName(c.date));
   $app.innerHTML = `<h1>Takvim</h1><p class="sub">Değiştirmek istediğin güne dokun.</p>${monthNav()}
     <button class="block" data-act="range" style="margin-bottom:12px">İzin aralığı ekle (yıllık izin, rapor…)</button>
     <div class="card" style="padding:12px 8px"><div class="cal">${["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(d => `<span class="wd">${d}</span>`).join("")}${"<span></span>".repeat(lead)}${cells}</div>
@@ -675,6 +683,7 @@ function openEdit(date){
     <div class="grid2"><div><label class="lbl" for="eIn">Giriş saati</label><input id="eIn" type="time" value="${esc(rec.in||"")}"></div>
     <div><label class="lbl" for="eOut">Çıkış saati</label><input id="eOut" type="time" value="${esc(rec.out||"")}"></div></div>
     <p class="hint">Gece vardiyasında çıkış, ertesi sabahın saatidir.</p>
+    <label class="lbl" for="eAdj">Saat düzeltmesi (bordro farkı, + veya −)</label><input id="eAdj" type="number" step="any" inputmode="decimal" value="${rec.adj||""}" placeholder="Örnek: -4,5">
     <details class="inner"><summary>Gün tipi: <b>${LABEL[sel === "auto" ? sched : sel]}</b> ▾</summary><div class="choices">${types}</div></details>
     <label class="lbl" for="eNote">Not (istersen)</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
     <div style="height:18px"></div>
@@ -723,7 +732,7 @@ document.addEventListener("submit", async e => {
   } else if(f.id === "editForm"){
     e.preventDefault();
     const date = f.dataset.d;
-    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim() };
+    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim(), adj: parseFloat(document.getElementById("eAdj").value.replace(",",".")) || 0 };
     Object.keys(data).forEach(k => { if(!data[k]) delete data[k]; });
     if(data.type === "auto") delete data.type;
     try{ await saveDay(date, data); $dlg.close(); toast("Kaydedildi"); }catch{}
