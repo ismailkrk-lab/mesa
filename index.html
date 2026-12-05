@@ -617,7 +617,7 @@ function renderSettings(){
       ${f("salary","Ana maaş (primler hariç)",S.salary||"","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000"')}
       ${f("langBonus","Dil primi",S.langBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
       ${f("attendBonus","Devam primi (ertesi ayın 15'inde yatan)",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
-      ${f("otherNet","Diğer net kalemler (TSS vb., eksi olabilir)",S.otherNet||"","number",'step="any" inputmode="decimal" placeholder="Örnek: -988,35"')}
+      ${f("otherNet","Diğer net kesintiler (TSS vb., eksi koymadan yaz)",S.otherNet ? -S.otherNet : "","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 988,35"')}
       <p class="hint">Bordrodaki "Ücret Tutarı" (net). Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır. Devam primi maaştan ayrı, ertesi ayın 15'inde yatar.</p></div>
     <div class="card"><h2>Bugün vardiyanın hangi günü?</h2>${cycleChoices()}
       <p class="hint">Sıra: 2 gündüz → 2 gece → 2 izin. Tek bir gün farklıysa Takvim'den o güne dokun.</p></div>
@@ -687,7 +687,9 @@ function openEdit(date){
     <div class="grid2"><div><label class="lbl" for="eIn">Giriş saati</label><input id="eIn" type="time" value="${esc(rec.in||"")}"></div>
     <div><label class="lbl" for="eOut">Çıkış saati</label><input id="eOut" type="time" value="${esc(rec.out||"")}"></div></div>
     <p class="hint">Gece vardiyasında çıkış, ertesi sabahın saatidir.</p>
-    <label class="lbl" for="eAdj">Saat düzeltmesi (bordro farkı, + veya −)</label><input id="eAdj" type="number" step="any" inputmode="decimal" value="${rec.adj||""}" placeholder="Örnek: -4,5">
+    <label class="lbl" for="eAdj">Saat düzeltmesi (bordro farkı)</label>
+    <div class="grid2"><select id="eAdjSign"><option value="-" ${rec.adj > 0 ? "" : "selected"}>Saatten düş (−)</option><option value="+" ${rec.adj > 0 ? "selected" : ""}>Saate ekle (+)</option></select>
+    <input id="eAdj" type="number" step="any" min="0" inputmode="decimal" value="${rec.adj ? Math.abs(rec.adj) : ""}" placeholder="Örnek: 4,5"></div>
     <details class="inner"><summary>Gün tipi: <b>${LABEL[sel === "auto" ? sched : sel]}</b> ▾</summary><div class="choices">${types}</div></details>
     <label class="lbl" for="eNote">Not (istersen)</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
     <div style="height:18px"></div>
@@ -736,7 +738,7 @@ document.addEventListener("submit", async e => {
   } else if(f.id === "editForm"){
     e.preventDefault();
     const date = f.dataset.d;
-    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim(), adj: parseFloat(document.getElementById("eAdj").value.replace(",",".")) || 0 };
+    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim(), adj: (document.getElementById("eAdjSign").value === "-" ? -1 : 1) * Math.abs(parseFloat(String(document.getElementById("eAdj").value).replace(",",".")) || 0) };
     Object.keys(data).forEach(k => { if(!data[k]) delete data[k]; });
     if(data.type === "auto") delete data.type;
     try{ await saveDay(date, data); $dlg.close(); toast("Kaydedildi"); }catch{}
@@ -760,7 +762,7 @@ document.addEventListener("submit", async e => {
     e.preventDefault();
     const g = id => document.getElementById(id), num = (id, d) => { const v = parseFloat(g(id).value); return isNaN(v) ? d : v; };
     const s = {
-      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0), otherNet: num("otherNet",0),
+      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0), otherNet: -Math.abs(num("otherNet",0)),
       // seçim değişmediyse mevcut döngü başlangıcı korunur
       cycleStart: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? settings.cycleStart : addDays(todayStr(), -Number(f.elements.pos.value)),
       dayStart: g("dayStart").value || DEF.dayStart, nightStart: g("nightStart").value || DEF.nightStart,
