@@ -223,7 +223,7 @@ const DEF_HOL = [
 ].join("\n");
 
 const DEF = {
-  salary: 0, langBonus: 0, attendBonus: 0, cycleStart: "",
+  salary: 0, langBonus: 0, attendBonus: 0, otherNet: 0, cycleStart: "",
   dayStart: "06:30", nightStart: "18:30",
   dayEarliestIn: "06:00", dayLatestOut: "19:30",
   nightEarliestIn: "18:00", nightLatestOut: "07:30",
@@ -575,8 +575,8 @@ function renderSum(){
     <div class="kv"><span>Ana maaş</span><b>${TL(S.salary)}</b></div>
     <div class="kv"><span>Dil primi</span><b>${TL(S.langBonus||0)}</b></div>
     <div class="kv"><span>Mesai ve tatil eki</span><b>${TL(A.extra)}</b></div>
-    <div class="kv"><span><b>Ayın son günü yatan</b></span><b>${TL(S.salary + (S.langBonus||0) + A.extra)}</b></div>
-    <p class="hint">Bordrodaki diğer net kalemler (görev standardı uyum primi, TSS vb.) dahil değil.</p></div>
+    ${S.otherNet ? `<div class="kv"><span>Diğer net kalemler</span><b>${TL(S.otherNet)}</b></div>` : ""}
+    <div class="kv"><span><b>Ayın son günü yatan</b></span><b>${TL(S.salary + (S.langBonus||0) + (S.otherNet||0) + A.extra)}</b></div></div>
     <div class="card"><h2>Devam primi</h2>
     <div class="kv"><span>${MONTHS[(+month.slice(5))%12]} ayının 15'inde yatar</span><b>${TL(S.attendBonus||0)}</b></div></div>`;
   h += `<div class="card"><h2>Çalışma saati</h2>
@@ -604,7 +604,8 @@ function renderSettings(){
     <div class="card"><h2>Maaşın (net, TL)</h2>
       ${f("salary","Ana maaş (primler hariç)",S.salary||"","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000"')}
       ${f("langBonus","Dil primi",S.langBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
-      ${f("attendBonus","Devam primi",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
+      ${f("attendBonus","Devam primi (ertesi ayın 15'inde yatan)",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
+      ${f("otherNet","Diğer net kalemler (TSS vb., eksi olabilir)",S.otherNet||"","number",'step="any" inputmode="decimal" placeholder="Örnek: -988,35"')}
       <p class="hint">Bordrodaki "Ücret Tutarı" (net). Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır. Devam primi maaştan ayrı, ertesi ayın 15'inde yatar.</p></div>
     <div class="card"><h2>Bugün vardiyanın hangi günü?</h2>${cycleChoices()}
       <p class="hint">Sıra: 2 gündüz → 2 gece → 2 izin. Tek bir gün farklıysa Takvim'den o güne dokun.</p></div>
@@ -746,7 +747,7 @@ document.addEventListener("submit", async e => {
     e.preventDefault();
     const g = id => document.getElementById(id), num = (id, d) => { const v = parseFloat(g(id).value); return isNaN(v) ? d : v; };
     const s = {
-      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0),
+      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0), otherNet: num("otherNet",0),
       // seçim değişmediyse mevcut döngü başlangıcı korunur
       cycleStart: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? settings.cycleStart : addDays(todayStr(), -Number(f.elements.pos.value)),
       dayStart: g("dayStart").value || DEF.dayStart, nightStart: g("nightStart").value || DEF.nightStart,
