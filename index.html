@@ -223,7 +223,7 @@ const DEF_HOL = [
 ].join("\n");
 
 const DEF = {
-  salary: 0, langBonus: 0, attendBonus: 0, otherNet: 0, cycleStart: "",
+  salary: 0, langBonus: 0, attendBonus: 0, otherNet: 0, cycleStart: "", anchors: [],
   dayStart: "06:30", nightStart: "18:30",
   dayEarliestIn: "06:00", dayLatestOut: "19:30",
   nightEarliestIn: "18:00", nightLatestOut: "07:30",
@@ -265,10 +265,21 @@ const holName = date => { const h = holidays.find(x => x.d === date && (!x.half 
 /* ---------- Hesaplama çekirdeği ---------- */
 const hourly = () => settings.salary / settings.divisor;
 
+// Döngüdeki sıra (0-5). Plan kayarsa "döngü noktaları" (anchors) döngüyü o günden itibaren yeniden başlatır.
+function cyclePosOf(date){
+  const cands = [];
+  if(settings.cycleStart) cands.push({ d: settings.cycleStart, pos: 0 });
+  (settings.anchors || []).forEach(a => { if(a && a.d && Number.isInteger(a.pos)) cands.push(a); });
+  if(!cands.length) return -1;
+  let base = null;
+  for(const a of cands) if(a.d <= date && (!base || a.d >= base.d)) base = a;   // eşit tarihte döngü noktası kazanır
+  if(!base) base = cands.reduce((x, y) => x.d <= y.d ? x : y);
+  return (((base.pos + dnum(date) - dnum(base.d)) % 6) + 6) % 6;
+}
+
 function scheduled(date){
-  if(!settings.cycleStart) return "off";
-  const i = (((dnum(date) - dnum(settings.cycleStart)) % 6) + 6) % 6;
-  return CYCLE[i];
+  const i = cyclePosOf(date);
+  return i < 0 ? "off" : CYCLE[i];
 }
 
 // Bordro ile hesap arasındaki farkı kapatmak için güne elle eklenen saat düzeltmesi (+/−)
@@ -431,7 +442,7 @@ function renderLogin(){
 
 // döngü başlangıç tarihi yerine "bugün hangi gündesin?" seçimi
 const CYCLE_LABEL = ["1. gündüz","2. gündüz","1. gece","2. gece","1. izin (off)","2. izin (off)"];
-function cyclePos(){ return settings.cycleStart ? (((dnum(todayStr()) - dnum(settings.cycleStart)) % 6) + 6) % 6 : -1; }
+function cyclePos(){ return cyclePosOf(todayStr()); }
 function cycleChoices(){
   const cur = cyclePos();
   return `<div class="choices">${CYCLE_LABEL.map((l,i) => `<label><input type="radio" name="pos" value="${i}" ${cur===i?"checked":""} required><span><i class="dot ${CYCLE[i]}"></i>${l}</span></label>`).join("")}</div>`;
@@ -458,7 +469,7 @@ function earlyIn(date){
 
 function renderToday(){
   const S = settings;
-  if(!S.cycleStart){
+  if(cyclePosOf(todayStr()) < 0){
     $app.innerHTML = `<h1>Hoş geldin</h1><p class="sub">Başlamak için iki soru yeter.</p>
     <form id="setupForm">
       <div class="card"><h2>1. Bugün vardiyanın hangi günü?</h2>${cycleChoices()}</div>
@@ -620,6 +631,7 @@ function renderSettings(){
       ${f("otherNet","Diğer net kesintiler (TSS vb., eksi koymadan yaz)",S.otherNet ? -S.otherNet : "","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 988,35"')}
       <p class="hint">Bordrodaki "Ücret Tutarı" (net). Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır. Devam primi maaştan ayrı, ertesi ayın 15'inde yatar.</p></div>
     <div class="card"><h2>Bugün vardiyanın hangi günü?</h2>${cycleChoices()}
+      ${(S.anchors || []).length ? `<h2 style="margin-top:16px">Program değişiklikleri</h2>${[...S.anchors].sort((a,b) => a.d < b.d ? -1 : 1).map(a => `<div class="kv"><span>${longDate(a.d)}: ${CYCLE_LABEL[a.pos]}</span><button type="button" class="danger" data-act="delAnchor" data-d="${a.d}">Sil</button></div>`).join("")}` : ""}
       <p class="hint">Sıra: 2 gündüz → 2 gece → 2 izin. Tek bir gün farklıysa Takvim'den o güne dokun.</p></div>
     <details><summary>Gelişmiş ayarlar (genelde gerekmez)</summary>
       <div class="card"><h2>Vardiya saatleri</h2><div class="grid2">
@@ -691,6 +703,10 @@ function openEdit(date){
     <div class="grid2"><select id="eAdjSign"><option value="-" ${rec.adj > 0 ? "" : "selected"}>Saatten düş (−)</option><option value="+" ${rec.adj > 0 ? "selected" : ""}>Saate ekle (+)</option></select>
     <input id="eAdj" type="number" step="any" min="0" inputmode="decimal" value="${rec.adj ? Math.abs(rec.adj) : ""}" placeholder="Örnek: 4,5"></div>
     <details class="inner"><summary>Gün tipi: <b>${LABEL[sel === "auto" ? sched : sel]}</b> ▾</summary><div class="choices">${types}</div></details>
+    <details class="inner"><summary>Programı bu günden itibaren değiştir ▾</summary>
+      <p class="hint">Planın kaydıysa (örneğin bu gün 1. gece ise) seç. Bu günden sonraki günler buna göre yeniden dizilir.</p>
+      <select id="eAnchor">${CYCLE_LABEL.map((l,i) => `<option value="${i}" ${cyclePosOf(date)===i?"selected":""}>${l}</option>`).join("")}</select>
+      <div style="height:8px"></div><button type="button" class="block" data-act="anchor" data-d="${date}">Bu günden itibaren uygula</button></details>
     <label class="lbl" for="eNote">Not (istersen)</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
     <div style="height:18px"></div>
     <button class="primary block" type="submit">Kaydet</button>
@@ -709,6 +725,17 @@ document.addEventListener("click", async e => {
   else if(a === "mon"){ const [y,m] = month.split("-").map(Number); const t = new Date(y, m-1+Number(el.dataset.n), 1); month = `${t.getFullYear()}-${pad(t.getMonth()+1)}`; render(); }
   else if(a === "edit") openEdit(el.dataset.d);
   else if(a === "range") openRange();
+  else if(a === "anchor"){
+    const d = el.dataset.d, pos = Number(document.getElementById("eAnchor").value);
+    const anchors = (settings.anchors || []).filter(x => x.d !== d).concat({ d, pos });
+    try{ await setDoc(doc(db, "users", user.uid, "meta", "settings"), { anchors }, { merge: true }); $dlg.close(); toast("✓ Program güncellendi"); }
+    catch(err){ toast("Kaydedilemedi: " + err.code); }
+  }
+  else if(a === "delAnchor"){
+    const anchors = (settings.anchors || []).filter(x => x.d !== el.dataset.d);
+    try{ await setDoc(doc(db, "users", user.uid, "meta", "settings"), { anchors }, { merge: true }); toast("Silindi"); }
+    catch(err){ toast("Kaydedilemedi: " + err.code); }
+  }
   else if(a === "closeDlg") $dlg.close();
   else if(a === "clearDay"){ if(confirm("Bu günün kaydı silinsin mi?")){ await saveDay(el.dataset.d, {}); $dlg.close(); toast("Kayıt temizlendi"); } }
   else if(a === "logout"){ await signOut(auth); }
@@ -765,6 +792,8 @@ document.addEventListener("submit", async e => {
       salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0), otherNet: -Math.abs(num("otherNet",0)),
       // seçim değişmediyse mevcut döngü başlangıcı korunur
       cycleStart: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? settings.cycleStart : addDays(todayStr(), -Number(f.elements.pos.value)),
+      // bugünün sırası elle değiştirildiyse bugüne kadarki döngü noktaları silinir, sonrakiler korunur
+      anchors: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? (settings.anchors || []) : (settings.anchors || []).filter(a => a.d > todayStr()),
       dayStart: g("dayStart").value || DEF.dayStart, nightStart: g("nightStart").value || DEF.nightStart,
       dayEarliestIn: g("dayEarliestIn").value || DEF.dayEarliestIn, dayLatestOut: g("dayLatestOut").value || DEF.dayLatestOut,
       nightEarliestIn: g("nightEarliestIn").value || DEF.nightEarliestIn, nightLatestOut: g("nightLatestOut").value || DEF.nightLatestOut,
