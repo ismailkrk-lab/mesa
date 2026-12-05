@@ -308,7 +308,8 @@ function dayCalc0(date, ignoreRec){
     r.reqOut = r.effIn + 720;
     if(outM != null){
       r.shortMin = Math.max(0, r.reqOut - outM);
-      r.shortTL = r.shortMin * hourly() / 60;
+      r.shortTL = r.shortMin * hourly() * S.otMult / 60;   // erken çıkış süresi fazla mesai saatinden düşer (bordro: Eylül 2026)
+      r.hours = S.shiftHours - r.shortMin / 60;
     }
   }
   // resmî tatil: vardiya aralığı [start, start+12sa] ile tatil pencereleri
@@ -338,7 +339,7 @@ function monthCalc(ym, planned){
     const date = `${ym}-${pad(d)}`;
     const c = dayCalc(date, planned && d > 25);
     m.list.push(c);
-    m.hours += c.hours; m.shortMin += c.shortMin; m.shortTL += c.shortTL;
+    m.hours += c.hours; m.shortMin += c.shortMin;
     m.holHours += c.holHours; m.holTL += c.holTL;
     const isShift = c.type === "gunduz" || c.type === "gece";
     if(isShift){ m.shifts++; if(!c.valid) m.invalid++; if(date < t && !c.rec.in) m.missing++; }
@@ -346,7 +347,10 @@ function monthCalc(ym, planned){
   const h = hourly();
   m.otHours = Math.max(0, m.hours - m.base);
   m.otTL = m.otHours * h * S.otMult;
-  m.extra = m.otTL + m.holTL - m.shortTL;
+  // erken çıkışın fazla mesai tutarına etkisi (zaten otTL içinde düşülmüş, yalnızca bilgi)
+  const otNoShort = Math.max(0, m.hours + m.shortMin / 60 - m.base);
+  m.shortTL = (otNoShort - m.otHours) * h * S.otMult;
+  m.extra = m.otTL + m.holTL;
   return m;
 }
 
@@ -501,7 +505,7 @@ function renderToday(){
       h += `<div class="row"><span>En erken çıkış saatin</span><b style="font-size:24px">${mstr(c.reqOut)}</b></div>
         <div class="center ${left > 0 ? "muted" : "ok-t"}">${left > 0 ? `Kalan süre: <b>${durTxt(left)}</b>` : "<b>✓ Süren doldu, çıkabilirsin</b>"}</div>`;
     }
-    if(c.shortMin > 0) h += `<div class="note warn">${c.shortMin} dakika erken çıkış. Yaklaşık ${TL(c.shortTL)} kesilir.</div>`;
+    if(c.shortMin > 0) h += `<div class="note warn">${c.shortMin} dakika erken çıkış. Fazla mesai saatinden düşer (≈ ${TL(c.shortTL)}).</div>`;
     if(!c.valid) h += `<div class="note err">Dikkat: Bu gün çalışılmamış sayılıyor. Saat yanlışsa aşağıdan düzelt.</div>`;
     c.issues.forEach(i => h += `<div class="note ${c.valid?"warn":"err"}">⚠ ${esc(i)}</div>`);
     h += `<div style="height:14px"></div><button class="block" data-act="edit" data-d="${date}">✎ Saati elle düzelt</button></div>`;
@@ -571,13 +575,13 @@ function renderSum(){
   let h = `<h1>Kazanç</h1><p class="sub">Maaşına ek tahmini ödeme (net esaslı).</p>${monthNav()}`;
   if(!S.salary) h += `<div class="card note warn">Tutarları görmek için maaşını gir.<div style="height:10px"></div><button class="block" data-act="view" data-v="set">Ayarlar'a git</button></div>`;
   h += `<div class="card total"><div>Tahmini toplam ek</div><div class="n">${TL(A.extra)}</div><div class="small">Kaydı olmayan vardiyalar çalışılmış sayılır.</div></div>`;
-  if(A.shortMin > 0) h += `<div class="card note warn">Bu ay toplam <b>${A.shortMin} dakika</b> erken çıkış var (≈ ${TL(A.shortTL)} kesinti).</div>`;
+  if(A.shortMin > 0) h += `<div class="card note warn">Bu ay toplam <b>${A.shortMin} dakika</b> erken çıkış var. Fazla mesai saatinden düşüldü (≈ ${TL(A.shortTL)}).</div>`;
   if(A.invalid) h += `<div class="card note err">${A.invalid} gün, giriş-çıkış saatleri sınır dışında olduğu için çalışılmamış sayılıyor.</div>`;
   if(A.missing) h += `<div class="card note warn">${A.missing} geçmiş vardiya gününde giriş kaydı yok (çalışılmış sayıldı).</div>`;
   h += `<div class="card"><h2>Nasıl hesaplandı?</h2>
     <div class="kv"><span>Fazla mesai (${H(A.otHours)} sa × ${H(S.otMult)})</span><b>${TL(A.otTL)}</b></div>
     <div class="kv"><span>Resmî tatil (${H(A.holHours)} sa)</span><b>${TL(A.holTL)}</b></div>
-    <div class="kv"><span>Erken çıkış (${A.shortMin} dk)</span><b>− ${TL(A.shortTL)}</b></div>
+    <div class="kv"><span>Erken çıkış (${A.shortMin} dk), yukarıdaki fazla mesaiye dahil</span><b>− ${TL(A.shortTL)}</b></div>
     <div class="kv"><span>Saatlik ücretin</span><b>${TL(hourly())}</b></div></div>`;
   if(S.salary) h += `<div class="card"><h2>Ay sonu maaşı (tahmini, net)</h2>
     <div class="kv"><span>Ana maaş</span><b>${TL(S.salary)}</b></div>
@@ -596,7 +600,7 @@ function renderSum(){
   // 25'i kuralı
   const diff = (P.otTL + P.holTL) - (A.otTL + A.holTL);
   h += `<div class="card"><h2>Ayın 25'i kuralı</h2>
-    <div class="kv"><span>25'inde hesaplanan (planlı)</span><b>${TL(P.otTL + P.holTL - P.shortTL)}</b></div>
+    <div class="kv"><span>25'inde hesaplanan (planlı)</span><b>${TL(P.extra)}</b></div>
     <div class="kv"><span>Gerçekleşen</span><b>${TL(A.extra)}</b></div>`;
   if(month <= cur && diff > 0.5) h += `<div class="note warn">25'inden sonra çalışılmayan günler yüzünden <b>${TL(diff)}</b> fazla ödenmiş görünüyor; sonraki maaştan kesilir.</div>`;
   else h += `<p class="hint">25'inden sonraki günler çalışılacak kabul edilip o aya eklenir. Fark olursa burada görünür.</p>`;
