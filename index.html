@@ -3,70 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#f1f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1120" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesai">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Mesai Takip</title>
 <style>
 :root{
-  --bg:#f4f6f8; --card:#ffffff; --text:#14202b; --muted:#667785; --line:#e2e8ed;
-  --accent:#0f766e; --accent-text:#ffffff; --danger:#c62828; --warn:#b45309; --ok:#2e7d32;
+  --bg:#f1f5fa; --card:#ffffff; --text:#0b1b33; --muted:#566782; --line:#dbe4ef; --soft:#eaf1f8;
+  --accent:#0b5c9e; --accent-text:#ffffff; --accent-soft:#e1eef9; --danger:#b91c1c; --danger-soft:#fdecec;
+  --warn:#92400e; --warn-soft:#fef3dc; --ok:#1b6e2f; --ok-soft:#e5f5e8;
   --gunduz:#f59e0b; --gece:#4f46e5; --off:#94a3b8; --izin:#0ea5e9;
+  --shadow:0 1px 2px rgba(15,28,40,.06),0 6px 20px rgba(15,28,40,.06);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#10161c; --card:#19222b; --text:#e8eef3; --muted:#8fa1af; --line:#2a3743;
-    --accent:#2dd4bf; --accent-text:#06231f; --danger:#ef5350; --warn:#fbbf24; --ok:#66bb6a;
+    --bg:#0a1120; --card:#131d30; --text:#edf3fb; --muted:#9db0cb; --line:#25344e; --soft:#1c2940;
+    --accent:#6cbcff; --accent-text:#05213b; --accent-soft:#14355a; --danger:#ff8a80; --danger-soft:#3a1c1c;
+    --warn:#fcd34d; --warn-soft:#36290f; --ok:#86e09a; --ok-soft:#15301c; --shadow:none;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding:0 16px calc(76px + env(safe-area-inset-bottom));min-height:100vh}
-#app{max-width:520px;margin:0 auto;padding-top:calc(14px + env(safe-area-inset-top))}
-h1{font-size:20px;margin:6px 0 14px}
-h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.muted{color:var(--muted)} .small{font-size:13px}
-.big{font-size:28px;font-weight:700}
-.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;background:var(--off)}
-.badge.gunduz{background:var(--gunduz);color:#1c1300} .badge.gece{background:var(--gece)}
-.badge.yillik,.badge.rapor,.badge.mazeret,.badge.ucretsiz{background:var(--izin)}
+body{background:var(--bg);color:var(--text);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:0 16px calc(100px + env(safe-area-inset-bottom));min-height:100vh}
+#app{max-width:540px;margin:0 auto;padding-top:calc(16px + env(safe-area-inset-top))}
+h1{font-size:26px;line-height:1.2;margin:4px 0 2px}
+h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.muted{color:var(--muted)} .small{font-size:14px} .center{text-align:center}
 button,input,select,textarea{font:inherit;color:inherit}
-button{border:0;border-radius:12px;padding:12px 16px;background:var(--line);cursor:pointer;font-weight:600}
+button{border:0;border-radius:14px;min-height:52px;padding:12px 18px;background:var(--soft);cursor:pointer;font-weight:650}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button.primary{background:var(--accent);color:var(--accent-text)}
-button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+button.danger{background:transparent;color:var(--danger);border:2px solid currentColor}
 button.block{width:100%}
-button.cta{width:100%;padding:22px;font-size:22px;border-radius:16px}
-input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.warn{color:var(--warn);font-size:14px;margin-top:6px}
-.err{color:var(--danger);font-size:14px;margin-top:6px}
-.ok{color:var(--ok)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
-  display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav button{flex:1;background:none;border-radius:10px;padding:10px 4px;font-size:13px;color:var(--muted)}
-nav button.on{color:var(--accent);background:var(--bg)}
-.day{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.day:last-child{border-bottom:0}
-.day .d{width:54px;flex:none}
-.day .d b{font-size:17px} .day.today .d b{color:var(--accent)}
-.day .mid{flex:1;min-width:0}
-.day.hol .d b::after{content:" ★";color:var(--danger);font-size:12px}
-.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.mnav button{padding:8px 14px}
-.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+button.cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;
+  border-radius:22px;font-size:28px;font-weight:800;box-shadow:0 8px 24px rgba(11,92,158,.3)}
+button.cta.out{background:#c2410c;color:#fff;box-shadow:0 8px 24px rgba(194,65,12,.3)}
+button.cta small{font-size:15px;font-weight:500;opacity:.9}
+button.cta svg{width:38px;height:38px}
+input,select,textarea{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+input:focus,textarea:focus{border-color:var(--accent);outline:0}
+.lbl{display:block;font-weight:650;margin:14px 0 6px}
+.hint{color:var(--muted);font-size:14px;margin:8px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.grid2>div{min-width:0}
+.note{border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:550}
+.note.warn{background:var(--warn-soft);color:var(--warn)} .note.err{background:var(--danger-soft);color:var(--danger)}
+.note.ok{background:var(--ok-soft);color:var(--ok)}
+.card.note{margin-top:0;border:0;box-shadow:none}
+.err-t{color:var(--danger)} .warn-t{color:var(--warn)} .ok-t{color:var(--ok)}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;background:#64748b;white-space:nowrap}
+.badge.gunduz{background:var(--gunduz);color:#1c1300} .badge.gece{background:var(--gece)}
+.badge.sosyal,.badge.yillik,.badge.rapor,.badge.mazeret,.badge.ucretsiz{background:#0369a1}
+
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:14px;color:#fff;
+  background:linear-gradient(160deg,#334e68,#52708c)}
+.hero.gunduz{background:radial-gradient(120px 40px at 82% 78%,rgba(255,255,255,.18),transparent 70%),radial-gradient(150px 46px at 12% 8%,rgba(255,255,255,.14),transparent 70%),linear-gradient(165deg,#08457e,#0a6fb4 65%,#0c7cba)}
+.hero.gece{background:radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent),radial-gradient(1px 1px at 33% 12%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 58% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 72% 10%,#fff 50%,transparent),radial-gradient(1px 1px at 47% 46%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 92% 52%,#fff 50%,transparent),linear-gradient(165deg,#070d26,#1e2260 65%,#3a2f7d)}
+.hero.sosyal,.hero.yillik,.hero.rapor,.hero.mazeret,.hero.ucretsiz{background:linear-gradient(165deg,#075985,#0e7490)}
+.hero .t{font-size:27px;font-weight:800;line-height:1.15}
+.hero .h{font-size:16px;font-weight:550;margin-top:4px;opacity:.95}
+.hero .sky{width:50px;height:50px;flex:none}
+.hero.gunduz .sky{color:#fde047}
+.hero .sky svg{width:100%;height:100%}
+.route{display:flex;align-items:flex-end;gap:12px;margin-top:18px}
+.route .end span{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.85}
+.route .end b{font-size:24px;font-variant-numeric:tabular-nums}
+.route .end:last-child{text-align:right}
+.route .path{position:relative;flex:1;height:34px;margin:0 14px 2px}
+.route .path::before{content:"";position:absolute;left:-14px;right:-14px;top:16px;border-top:2px dashed rgba(255,255,255,.55)}
+.route .path i{position:absolute;left:-14px;top:16px;border-top:3px solid #fff}
+.route .path svg{position:absolute;top:3px;width:28px;height:28px;margin-left:-14px;transform:rotate(90deg);filter:drop-shadow(0 0 4px rgba(0,0,0,.35))}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:14px 0;background:var(--soft);border-radius:16px}
+.card>.times:first-child{margin-top:0}
+.times div{padding:12px;text-align:center}
+.times div+div{border-left:2px dashed var(--line)}
+.times span{display:block;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.08em}
+.times b{font-size:32px;font-variant-numeric:tabular-nums}
+.board{background:var(--card);border-radius:20px;padding:6px 10px 10px;margin-bottom:14px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.board h2{display:flex;align-items:center;gap:8px;margin:10px 8px 6px;font-size:14px;letter-spacing:.12em;color:var(--accent)}
+.board h2 svg{width:20px;height:20px;transform:rotate(45deg)}
+.board button{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;width:100%;min-height:50px;padding:8px;background:none;color:inherit;border-radius:10px;border-top:1px solid var(--line);text-align:left;font-weight:600}
+.board button:active{background:var(--accent-soft)}
+.board .when{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.board .what{display:flex;align-items:center;gap:8px}
+.board .what .dot{width:8px;height:22px;flex:none}
+.board .clock{font:600 14px ui-monospace,Menlo,monospace;color:var(--muted)}
+.dot{display:block;width:100%;max-width:34px;height:6px;border-radius:9px;background:var(--off)}
+.dot.gunduz{background:var(--gunduz)} .dot.gece{background:var(--gece)}
+.dot.sosyal,.dot.yillik,.dot.rapor,.dot.mazeret,.dot.ucretsiz{background:var(--izin)}
+
+.bar{height:14px;border-radius:99px;background:var(--soft);overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .kv:last-child{border-bottom:0}
-.kv b{text-align:right}
-.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:var(--accent)}
-dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,440px);background:var(--card);color:var(--text)}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+.kv b{text-align:right;white-space:nowrap}
+.card.total{background:var(--accent);color:var(--accent-text);border:0}
+.total .n{font-size:42px;font-weight:800;line-height:1.1;margin:6px 0}
+
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.mnav b{font-size:20px}
+.mnav button{width:60px;font-size:28px;line-height:1;background:var(--card);border:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .wd{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:4px}
+.cal button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:4px 2px;border-radius:12px;min-width:0;border:2px solid transparent}
+.cal button b{font-size:17px}
+.cal button .dot{max-width:26px}
+.cal button.today{border-color:var(--accent);background:var(--accent-soft)}
+.cal em{position:absolute;top:0;right:3px;font-style:normal;font-size:12px;font-weight:800}
+.cal button.hol b{color:var(--danger);text-decoration:underline}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:14px}
+.legend>span{display:flex;align-items:center;gap:6px}
+.legend .dot{width:18px}
+.day{display:flex;width:100%;align-items:center;gap:12px;padding:12px 0;border-radius:0;background:none;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+.day:last-child{border-bottom:0}
+.day .d{width:40px;flex:none;text-align:center}
+.day .d b{display:block;font-size:20px}
+.day .mid{flex:1;min-width:0;overflow-wrap:anywhere}
+.day .mid>span,.day .mid>div{display:block}
+.day .mid>.badge{display:inline-block;margin-bottom:4px}
+.chev{color:var(--muted);font-size:24px}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices label{position:relative;cursor:pointer}
+.choices input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.choices label>span{display:flex;align-items:center;gap:10px;height:100%;min-height:54px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;font-weight:600;line-height:1.25}
+.choices .dot{width:8px;height:28px;flex:none}
+.choices input:checked+span{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.choices input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.choices .wide{grid-column:1/-1}
+details{margin-bottom:14px}
+details.inner{margin:16px 0 0}
+details.inner summary{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 16px;border:0;border-radius:99px;background:var(--soft);font-size:15px;font-weight:500;list-style:none}
+details.inner summary::-webkit-details-marker{display:none}
+summary{cursor:pointer;font-weight:650;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+details[open] summary{margin-bottom:14px}
+.check{display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer}
+.check input{width:26px;height:26px;min-height:0;flex:none;accent-color:var(--accent)}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav[hidden]{display:none}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;padding:8px 4px;font-size:13px;color:var(--muted)}
+nav button svg{width:26px;height:26px}
+nav button.on{color:var(--accent);background:var(--accent-soft)}
+.brand{display:none}
+dialog{border:0;border-radius:22px;padding:20px;width:min(94vw,460px);max-height:92vh;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--text);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;width:max-content;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
-textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
+textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:16px}
+.login{max-width:400px;margin:6vh auto 0}
+.logo{display:block;width:84px;height:84px;margin:0 auto 12px;border-radius:20px;box-shadow:0 10px 26px rgba(11,79,138,.35)}
+html{-webkit-text-size-adjust:100%}
+button,label,summary{touch-action:manipulation}
+button,nav,.board,.cal{-webkit-user-select:none;user-select:none}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+h2[tabindex]:focus{outline:0}
+@media (max-width:899px){
+  dialog{margin:auto auto 0;width:100%;max-width:560px;border-radius:26px 26px 0 0;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);padding:20px 18px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+}
+
+@media (min-width:900px){
+  body.in{padding-left:256px;padding-bottom:40px}
+  nav{top:0;right:auto;width:240px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--line);padding:20px 14px}
+  nav button{flex:none;flex-direction:row;gap:12px;font-size:16px;padding:12px 14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;margin:0 0 18px 6px}
+  .brand img{width:36px;height:36px}
+  #app{max-width:620px;padding-top:28px}
+  #toast{bottom:30px}
+}
 </style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4f8a'/%3E%3Cpath transform='translate(32 32) rotate(45) scale(1.9) translate(-12 -12)' fill='white' d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'/%3E%3C/svg%3E">
 </head>
 <body>
 <div id="app"></div>
@@ -81,10 +203,10 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, writeBatc
 
 /* ====== FIREBASE AYARI: Firebase Console > Proje ayarları > Web uygulaması > yapılandırma ====== */
 const firebaseConfig = {
-  apiKey: "BURAYA_API_KEY",
-  authDomain: "BURAYA.firebaseapp.com",
-  projectId: "BURAYA",
-  appId: "BURAYA"
+  apiKey: "AIzaSyBkAJIXMWf1m2rn6Yrl_2SWi_MKDupVDB8",
+  authDomain: "mesai-takip-132e7.firebaseapp.com",
+  projectId: "mesai-takip-132e7",
+  appId: "1:969619919448:web:0c952ce15c214beff3f02d"
 };
 /* ================================================================================================ */
 
@@ -101,15 +223,15 @@ const DEF_HOL = [
 ].join("\n");
 
 const DEF = {
-  salary: 0, cycleStart: "",
+  salary: 0, langBonus: 0, attendBonus: 0, cycleStart: "",
   dayStart: "06:30", nightStart: "18:30",
   dayEarliestIn: "06:00", dayLatestOut: "19:30",
   nightEarliestIn: "18:00", nightLatestOut: "07:30",
-  shiftHours: 11, yillikHours: 7.5, baseHours: 195, divisor: 225, otMult: 1.5,
+  shiftHours: 11, yillikHours: 7.5, baseDaily: 7.5, divisor: 225, otMult: 1.5,
   arifeHalf: false, holidays: DEF_HOL
 };
 const CYCLE = ["gunduz","gunduz","gece","gece","off","off"];
-const LABEL = { auto:"Programa göre", gunduz:"Gündüz", gece:"Gece", off:"İzin / Off", yillik:"Yıllık izin", rapor:"Rapor", mazeret:"Mazeret izni", ucretsiz:"Ücretsiz izin" };
+const LABEL = { auto:"Programa göre", gunduz:"Gündüz", gece:"Gece", off:"İzin / Off", yillik:"Yıllık izin", rapor:"Rapor", mazeret:"İdari izin", sosyal:"Sosyal izin", ucretsiz:"Ücretsiz izin" };
 const WD = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
 const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 
@@ -155,13 +277,16 @@ function dayCalc(date, ignoreRec){
   const type = (rec.type && rec.type !== "auto") ? rec.type : sched;
   const r = { date, type, sched, rec, hours:0, valid:true, issues:[], shortMin:0, shortTL:0, holHours:0, holTL:0, open:false, effIn:null, reqOut:null };
   if(type !== "gunduz" && type !== "gece"){
-    r.hours = type === "yillik" ? S.yillikHours : 0;
+    // idari ve sosyal izin günleri 1 Temmuz 2026'dan itibaren çalışma süresine eklenir
+    const counted = type === "yillik" || ((type === "mazeret" || type === "sosyal") && date >= "2026-07-01");
+    r.hours = counted ? S.yillikHours : 0;
     return r;
   }
   const night = type === "gece";
   const start = tmin(night ? S.nightStart : S.dayStart);
   let inM = tmin(rec.in), outM = tmin(rec.out);
-  if(night){ if(inM != null && inM < 720) inM += 1440; if(outM != null) outM += 1440; }
+  // gece: en erken girişten küçük çıkış saati ertesi güne aittir; büyükse aynı akşam erken çıkılmıştır
+  if(night){ if(inM != null && inM < 720) inM += 1440; if(outM != null && outM < tmin(S.nightEarliestIn)) outM += 1440; }
   const earliest = tmin(night ? S.nightEarliestIn : S.dayEarliestIn);
   const latest = tmin(night ? S.nightLatestOut : S.dayLatestOut) + (night ? 1440 : 0);
   if(inM != null && inM < earliest){ r.valid = false; r.issues.push(`Giriş ${night?S.nightEarliestIn:S.dayEarliestIn}'den önce basılmış`); }
@@ -191,10 +316,17 @@ function dayCalc(date, ignoreRec){
   return r;
 }
 
+// Fazla mesai tabanı bordroya göre: 7,5 sa x (30 - ayın Pazar sayısı). Ekim 2026: 195, Kasım 2026: 187,5
+function monthBase(ym){
+  let sun = 0;
+  for(let d=1; d<=dim(ym); d++) if(new Date(dnum(`${ym}-${pad(d)}`)*86400000).getUTCDay() === 0) sun++;
+  return settings.baseDaily * (30 - sun);
+}
+
 // planned=true: ayın 25'inden sonraki günler programa göre (kayıtsız) sayılır
 function monthCalc(ym, planned){
   const S = settings, n = dim(ym), t = todayStr();
-  const m = { hours:0, shortMin:0, shortTL:0, holHours:0, holTL:0, invalid:0, missing:0, shifts:0, list:[] };
+  const m = { base: monthBase(ym), hours:0, shortMin:0, shortTL:0, holHours:0, holTL:0, invalid:0, missing:0, shifts:0, list:[] };
   for(let d=1; d<=n; d++){
     const date = `${ym}-${pad(d)}`;
     const c = dayCalc(date, planned && d > 25);
@@ -205,7 +337,7 @@ function monthCalc(ym, planned){
     if(isShift){ m.shifts++; if(!c.valid) m.invalid++; if(date < t && !c.rec.in) m.missing++; }
   }
   const h = hourly();
-  m.otHours = Math.max(0, m.hours - S.baseHours);
+  m.otHours = Math.max(0, m.hours - m.base);
   m.otTL = m.otHours * h * S.otMult;
   m.extra = m.otTL + m.holTL - m.shortTL;
   return m;
@@ -239,11 +371,32 @@ const $app = document.getElementById("app"), $nav = document.getElementById("nav
 let toastT;
 function toast(msg){ $toast.textContent = msg; $toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $toast.classList.remove("show"), 3200); }
 
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const PLANE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`;
+const ICON = {
+  today: svg('<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  sum: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  set: svg('<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>'),
+  gunduz: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>'),
+  gece: svg('<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>'),
+  off: svg('<path d="M3 19V7M3 15h18v4M21 15v-2a4 4 0 0 0-4-4h-6v6"/><circle cx="7" cy="11" r="1.5"/>'),
+  in: svg('<path d="M14 4h5v16h-5M3 12h11M10 8l4 4-4 4"/>'),
+  out: svg('<path d="M10 4H5v16h5M10 12h11M17 8l4 4-4 4"/>')
+};
+const LOGO = document.querySelector("link[rel=icon]").href;
+const isShiftType = t => t === "gunduz" || t === "gece";
+const longDate = s => `${+s.slice(8)} ${MONTHS[+s.slice(5,7)-1]}`;
+const WDL = { Paz:"Pazar", Pzt:"Pazartesi", "Sal":"Salı", "Çar":"Çarşamba", Per:"Perşembe", Cum:"Cuma", Cmt:"Cumartesi" };
+const SHORT = { gunduz:"Gündüz", gece:"Gece", off:"Off", yillik:"İzin", rapor:"Rapor", mazeret:"İzin", sosyal:"İzin", ucretsiz:"İzin" };
+
 function render(){
+  document.body.classList.toggle("in", !!user);
   if(!user){ $nav.hidden = true; return renderLogin(); }
   $nav.hidden = false;
-  $nav.innerHTML = [["today","Bugün"],["cal","Takvim"],["sum","Özet"],["set","Ayarlar"]]
-    .map(([k,l]) => `<button data-act="view" data-v="${k}" class="${view===k?"on":""}">${l}</button>`).join("");
+  $nav.innerHTML = `<div class="brand"><img src="${LOGO}" alt="">Mesai Takip</div>` +
+    [["today","Bugün"],["cal","Takvim"],["sum","Kazanç"],["set","Ayarlar"]]
+    .map(([k,l]) => `<button data-act="view" data-v="${k}" class="${view===k?"on":""}" ${view===k?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("");
   if(view === "today") renderToday();
   else if(view === "cal") renderCal();
   else if(view === "sum") renderSum();
@@ -251,197 +404,285 @@ function render(){
 }
 
 function renderLogin(){
-  $app.innerHTML = `
-  <h1>Mesai Takip</h1>
+  $app.innerHTML = `<div class="login">
+  <img class="logo" src="${LOGO}" alt="">
+  <h1 class="center">Mesai Takip</h1>
+  <p class="sub center">E-posta ve şifreni yazıp giriş yap.</p>
   <form class="card" id="loginForm">
-    <label>E-posta</label><input type="email" name="email" autocomplete="username" required>
-    <label>Şifre</label><input type="password" name="pw" autocomplete="current-password" required>
-    ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ""}
-    <div style="height:12px"></div>
+    <label class="lbl" for="lEmail" style="margin-top:0">E-posta</label><input id="lEmail" type="email" name="email" autocomplete="username" required>
+    <label class="lbl" for="lPw">Şifre</label><input id="lPw" type="password" name="pw" autocomplete="current-password" required>
+    <label class="check"><input type="checkbox" data-show="lPw"> Şifreyi göster</label>
+    ${loginErr ? `<div class="note err" role="alert">${esc(loginErr)}</div>` : ""}
+    <div style="height:16px"></div>
     <button class="primary block" type="submit">Giriş yap</button>
-  </form>`;
+  </form></div>`;
+}
+
+// döngü başlangıç tarihi yerine "bugün hangi gündesin?" seçimi
+const CYCLE_LABEL = ["1. gündüz","2. gündüz","1. gece","2. gece","1. izin (off)","2. izin (off)"];
+function cyclePos(){ return settings.cycleStart ? (((dnum(todayStr()) - dnum(settings.cycleStart)) % 6) + 6) % 6 : -1; }
+function cycleChoices(){
+  const cur = cyclePos();
+  return `<div class="choices">${CYCLE_LABEL.map((l,i) => `<label><input type="radio" name="pos" value="${i}" ${cur===i?"checked":""} required><span><i class="dot ${CYCLE[i]}"></i>${l}</span></label>`).join("")}</div>`;
 }
 
 function activeDate(){
   const t = todayStr(), y = addDays(t, -1);
   const yr = days[y];
-  if(yr && yr.in && !yr.out && dayCalc(y).type === "gece"){
+  if(!(yr && yr.in && yr.out) && dayCalc(y).type === "gece"){
     const rel = 1440 + tmin(nowClock());
-    if(rel < tmin(settings.nightStart) + 720 + 240) return y;   // gece vardiyasının çıkışı henüz basılmadı
+    if(rel < tmin(settings.nightStart) + 720 + 240) return y;   // gece vardiyası sürüyor ya da kaydı eksik
   }
   return t;
+}
+
+// vardiyanın en erken giriş saatine daha varsa bilgisini döner (gerçek saate göre)
+function earlyIn(date){
+  const type = dayCalc(date).type;
+  if(!isShiftType(type)) return null;
+  const at = type === "gece" ? settings.nightEarliestIn : settings.dayEarliestIn;
+  const left = tmin(at) - ((dnum(todayStr()) - dnum(date)) * 1440 + tmin(nowClock()));
+  return left > 0 ? { at, left } : null;
 }
 
 function renderToday(){
   const S = settings;
   if(!S.cycleStart){
-    $app.innerHTML = `<h1>Bugün</h1><div class="card">Vardiya programı için önce <b>Ayarlar</b> kısmından döngünün başladığı bir <b>gündüz vardiyası tarihini</b> girmelisin.</div>`;
+    $app.innerHTML = `<h1>Hoş geldin</h1><p class="sub">Başlamak için iki soru yeter.</p>
+    <form id="setupForm">
+      <div class="card"><h2>1. Bugün vardiyanın hangi günü?</h2>${cycleChoices()}</div>
+      <div class="card"><h2>2. Ana maaşın kaç TL? (net)</h2>
+        <input id="uSalary" type="number" step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000" aria-label="Ana maaş, net">
+        <p class="hint">Dil ve devam primini katma. Boş bırakabilirsin, sonra Ayarlar'dan girersin.</p></div>
+      <button class="primary block" type="submit">Başla</button>
+    </form>`;
     return;
   }
   const date = activeDate(), c = dayCalc(date), rec = c.rec;
-  const night = c.type === "gece", isShift = c.type === "gunduz" || night;
+  const night = c.type === "gece", isShift = isShiftType(c.type);
   const hol = holName(date);
-  let h = `<h1>${wday(date)} ${date.split("-").reverse().join(".")} <span class="badge ${c.type}">${LABEL[c.type]}</span></h1>`;
-  if(date !== todayStr()) h += `<div class="muted small" style="margin:-8px 0 10px">Dünkü gece vardiyasının çıkışı bekleniyor</div>`;
-  h += `<div class="card">`;
-  if(!isShift){
-    h += `<div class="big">${c.type === "off" ? "Bugün izin" : LABEL[c.type]}</div>
-      ${hol ? `<div class="muted">${esc(hol)}</div>` : ""}
-      <div style="height:12px"></div><button class="block" data-act="edit" data-d="${date}">Bu güne kayıt ekle / düzenle</button>`;
-  } else {
-    if(!rec.in) h += `<button class="primary cta" data-act="punch" data-k="in">Giriş Yaptım</button>`;
-    else if(!rec.out) h += `<button class="primary cta" data-act="punch" data-k="out">Çıkış Yaptım</button>`;
-    else h += `<div class="big ok">Tamamlandı ✓</div>`;
-    h += `<div style="height:14px"></div>
-      <div class="kv"><span>Giriş</span><b>${rec.in || "—"}</b></div>
-      <div class="kv"><span>Çıkış</span><b>${rec.out || "—"}</b></div>`;
-    if(c.effIn != null){
-      h += `<div class="kv"><span>Sayılan giriş</span><b>${mstr(c.effIn)}</b></div>
-            <div class="kv"><span>Gerekli çıkış</span><b>${mstr(c.reqOut)}</b></div>`;
-      if(c.open){
-        const rel = (dnum(todayStr()) - dnum(date)) * 1440 + tmin(nowClock());
-        const left = c.reqOut - rel;
-        h += `<div class="kv"><span>${left > 0 ? "Kalan süre" : "Vardiya süresi doldu"}</span><b>${left > 0 ? durTxt(left) : "✓"}</b></div>`;
-      }
-    }
-    if(c.shortMin > 0) h += `<div class="warn">${c.shortMin} dk erken çıkış (≈${TL(c.shortTL)} kesinti)</div>`;
-    if(!c.valid) h += `<div class="err">Bu gün çalışılmamış sayılır.</div>`;
-    c.issues.forEach(i => h += `<div class="${c.valid?"warn":"err"}">⚠ ${esc(i)}</div>`);
-    if(hol) h += `<div class="muted small" style="margin-top:8px">★ ${esc(hol)} — resmî tatil</div>`;
-    h += `<div style="height:12px"></div><button class="block" data-act="edit" data-d="${date}">Saatleri düzenle</button>`;
+  const title = isShift ? `${LABEL[c.type]} vardiyası` : c.type === "off" ? "İzin günü" : LABEL[c.type];
+  const startM = tmin(night ? S.nightStart : S.dayStart);
+  // uçuş rotası: vardiya ilerledikçe uçak ilerler
+  let flown = 0;
+  if(isShift && c.valid && c.effIn != null){
+    const rel = (dnum(todayStr()) - dnum(date)) * 1440 + tmin(nowClock());
+    flown = rec.out ? 100 : Math.max(0, Math.min(100, (rel - c.effIn) / 720 * 100));
   }
-  h += `</div>`;
+  const route = isShift ? `<div class="route"><div class="end"><span>BAŞLANGIÇ</span><b>${mstr(startM)}</b></div>
+    <div class="path"><i style="width:calc(${flown}% + 14px)"></i><span style="position:absolute;left:${flown}%;top:0">${PLANE}</span></div>
+    <div class="end"><span>BİTİŞ</span><b>${mstr(startM+720)}</b></div></div>` : "";
+  const hours = isShift ? "" : c.type === "off" ? "Bugün vardiyan yok, iyi dinlenmeler" : "";
+  let h = `<h1>${longDate(date)} ${WDL[wday(date)]}</h1><p class="sub">${date !== todayStr() ? "Dün başlayan gece vardiyan" : "Bugün"}${hol ? ` · ★ ${esc(hol)}` : ""}</p>
+    <div class="hero ${c.type}"><div class="row"><div><div class="t">${title}</div>${hours ? `<div class="h">${hours}</div>` : ""}</div><span class="sky">${ICON[isShift?c.type:"off"]}</span></div>${route}</div>`;
+  const prev = addDays(todayStr(), -1), pc = dayCalc(prev);
+  if(date !== prev && isShiftType(pc.type) && !(pc.rec.in && pc.rec.out)){
+    const what = !pc.rec.in && !pc.rec.out ? "giriş ve çıkış" : !pc.rec.in ? "giriş" : "çıkış";
+    h += `<div class="card note warn">Dün (${longDate(prev)}) ${what} saati girilmemiş.<div style="height:10px"></div><button class="block" data-act="edit" data-d="${prev}">Dünün saatini gir</button></div>`;
+  }
+  if(!isShift){
+    h += `<button class="block" data-act="edit" data-d="${date}" style="margin-bottom:14px">Bugüne kayıt ekle</button>`;
+  } else {
+    h += `<div class="card">`;
+    if(!rec.in && !rec.out) h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Şu anki saati kaydeder</small></button>`;
+    else if(rec.in && !rec.out) h += `<button class="cta out" data-act="punch" data-k="out" data-d="${date}">${ICON.out}Çıkış Yap<small>Şu anki saati kaydeder</small></button>`;
+    else if(rec.in && rec.out && c.valid) h += `<div class="note ok center" style="margin:0 0 14px;font-size:21px">✓ Kayıt tamam</div>`;
+    h += `<div class="times"><div><span>GİRİŞ</span><b>${esc(rec.in || "--:--")}</b></div><div><span>ÇIKIŞ</span><b>${esc(rec.out || "--:--")}</b></div></div>`;
+    if(c.open && c.valid){
+      const rel = (dnum(todayStr()) - dnum(date)) * 1440 + tmin(nowClock());
+      const left = c.reqOut - rel;
+      h += `<div class="row"><span>En erken çıkış saatin</span><b style="font-size:24px">${mstr(c.reqOut)}</b></div>
+        <div class="center ${left > 0 ? "muted" : "ok-t"}">${left > 0 ? `Kalan süre: <b>${durTxt(left)}</b>` : "<b>✓ Süren doldu, çıkabilirsin</b>"}</div>`;
+    }
+    if(c.shortMin > 0) h += `<div class="note warn">${c.shortMin} dakika erken çıkış. Yaklaşık ${TL(c.shortTL)} kesilir.</div>`;
+    if(!c.valid) h += `<div class="note err">Dikkat: Bu gün çalışılmamış sayılıyor. Saat yanlışsa aşağıdan düzelt.</div>`;
+    c.issues.forEach(i => h += `<div class="note ${c.valid?"warn":"err"}">⚠ ${esc(i)}</div>`);
+    h += `<div style="height:14px"></div><button class="block" data-act="edit" data-d="${date}">✎ Saati elle düzelt</button></div>`;
+  }
 
-  // mini ay özeti
+  h += `<div class="board"><h2>${PLANE}VARDİYA PANOSU</h2>${[1,2,3,4,5].map(n => {
+    const d = addDays(todayStr(), n), x = dayCalc(d);
+    const st = tmin(x.type === "gece" ? S.nightStart : S.dayStart);
+    return `<button data-act="edit" data-d="${d}"><span class="when">${+d.slice(8)} ${wday(d)}</span><span class="what"><i class="dot ${x.type}"></i>${SHORT[x.type]}</span><span class="clock">${isShiftType(x.type) ? `${mstr(st)}–${mstr(st+720)}` : "—"}</span></button>`;
+  }).join("")}</div>`;
+
   const ym = todayStr().slice(0,7), m = monthCalc(ym, true);
-  const pct = Math.min(100, m.hours / S.baseHours * 100);
-  h += `<div class="card"><h2>${MONTHS[+ym.slice(5)-1]} (planlanan)</h2>
-    <div class="row"><b>${H(m.hours)} / ${H(S.baseHours)} sa</b><span class="muted">${m.otHours > 0 ? "+" + H(m.otHours) + " sa fazla mesai" : ""}</span></div>
+  const pct = m.base > 0 ? Math.min(100, m.hours / m.base * 100) : 100;
+  h += `<div class="card"><h2>${MONTHS[+ym.slice(5)-1]} ayı planı</h2>
+    <div class="row"><b>${H(m.hours)} saat</b><span class="muted">sınır ${H(m.base)} saat</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="muted small">Detaylar için Özet sekmesine bak.</div></div>`;
+    <div class="muted small">${m.otHours > 0 ? `Planlanan fazla mesai: <b>${H(m.otHours)} saat</b>` : "Henüz fazla mesai görünmüyor."}</div></div>`;
   $app.innerHTML = h;
 }
 
 function dayRowHtml(c){
-  const date = c.date, hol = holName(date), isShift = c.type === "gunduz" || c.type === "gece";
+  const date = c.date, hol = holName(date), isShift = isShiftType(c.type);
   const past = date < todayStr();
   let info = "";
   if(isShift){
-    if(c.rec.in || c.rec.out) info = `${c.rec.in || "?"} → ${c.rec.out || "?"}`;
-    else info = past ? `<span class="warn">kayıt yok</span>` : `<span class="muted">planlı</span>`;
-    if(c.shortMin > 0) info += ` · <span class="warn">${c.shortMin} dk erken çıkış (≈${TL(c.shortTL)})</span>`;
-    if(!c.valid) info += ` · <span class="err">çalışılmamış sayılır</span>`;
-    else if(c.issues.length) info += ` · <span class="warn">⚠</span>`;
-  } else if(c.type === "yillik") info = `<span class="muted">${H(settings.yillikHours)} sa sayılır</span>`;
+    if(c.rec.in || c.rec.out) info = `<span><b>${esc(c.rec.in || "?")} → ${esc(c.rec.out || "?")}</b></span>`;
+    else info = past ? `<span class="warn-t">Kayıt yok</span>` : `<span class="muted">Planlı</span>`;
+    if(c.shortMin > 0) info += `<div class="small warn-t">${c.shortMin} dk erken çıkış (≈${TL(c.shortTL)})</div>`;
+    if(!c.valid) info += `<div class="small err-t">Çalışılmamış sayılır</div>`;
+    else if(c.issues.length) info += `<div class="small warn-t">⚠ ${esc(c.issues[0])}</div>`;
+  } else if(c.hours) info = `<span class="muted">${H(c.hours)} saat sayılır</span>`;
   if(c.rec.note) info += `<div class="muted small">${esc(c.rec.note)}</div>`;
-  return `<div class="day ${date===todayStr()?"today":""} ${hol?"hol":""}" data-act="edit" data-d="${date}">
-    <div class="d"><b>${date.slice(8)}</b> <span class="muted small">${wday(date)}</span></div>
-    <div class="mid"><span class="badge ${c.type}">${LABEL[c.type]}</span> <span class="small">${info}</span>${hol ? `<div class="small muted">${esc(hol)}</div>` : ""}</div>
-  </div>`;
+  return `<button class="day" data-act="edit" data-d="${date}">
+    <span class="d"><b>${+date.slice(8)}</b><span class="muted small">${wday(date)}</span></span>
+    <span class="mid"><span class="badge ${c.type}">${LABEL[c.type]}</span>${info}${hol ? `<div class="small muted">★ ${esc(hol)}</div>` : ""}</span>
+    <span class="chev">›</span>
+  </button>`;
 }
 
 function monthNav(){
   const [y,m] = month.split("-").map(Number);
-  return `<div class="mnav"><button data-act="mon" data-n="-1">‹</button><b>${MONTHS[m-1]} ${y}</b><button data-act="mon" data-n="1">›</button></div>`;
+  return `<div class="mnav"><button data-act="mon" data-n="-1" aria-label="Önceki ay">‹</button><b>${MONTHS[m-1]} ${y}</b><button data-act="mon" data-n="1" aria-label="Sonraki ay">›</button></div>`;
 }
 
 function renderCal(){
-  const m = monthCalc(month, false);
-  $app.innerHTML = `<h1>Takvim</h1>${monthNav()}<button class="block" data-act="range" style="margin-bottom:12px">İzin aralığı ekle (yıllık izin, rapor…)</button><div class="card" style="padding:4px 14px">${m.list.map(dayRowHtml).join("")}</div>`;
+  const m = monthCalc(month, false), t = todayStr();
+  const lead = (new Date(dnum(month+"-01")*86400000).getUTCDay() + 6) % 7;
+  const cells = m.list.map(c => {
+    const done = isShiftType(c.type) && c.rec.in && c.rec.out && c.valid && !c.shortMin;
+    const bad = !c.valid || c.shortMin > 0 || c.issues.length;
+    const mark = bad ? `<em class="err-t">!</em>` : done ? `<em class="ok-t">✓</em>` : "";
+    return `<button data-act="edit" data-d="${c.date}" class="${c.date===t?"today":""} ${holName(c.date)?"hol":""}" aria-label="${longDate(c.date)}, ${LABEL[c.type]}">${mark}<b>${+c.date.slice(8)}</b><span class="dot ${c.type}"></span></button>`;
+  }).join("");
+  const noted = m.list.filter(c => c.rec.in || c.rec.out || c.rec.note || (c.rec.type && c.rec.type !== "auto") || holName(c.date));
+  $app.innerHTML = `<h1>Takvim</h1><p class="sub">Değiştirmek istediğin güne dokun.</p>${monthNav()}
+    <button class="block" data-act="range" style="margin-bottom:12px">İzin aralığı ekle (yıllık izin, rapor…)</button>
+    <div class="card" style="padding:12px 8px"><div class="cal">${["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(d => `<span class="wd">${d}</span>`).join("")}${"<span></span>".repeat(lead)}${cells}</div>
+    <div class="legend" style="padding:0 6px"><span><i class="dot gunduz"></i>Gündüz</span><span><i class="dot gece"></i>Gece</span><span><i class="dot off"></i>Off</span><span><i class="dot yillik"></i>İzin / rapor</span><span><b class="ok-t">✓</b>Tamam</span><span><b class="err-t">!</b>Kontrol et</span><span><b class="err-t"><u>1</u></b>Resmî tatil</span></div></div>
+    ${noted.length ? `<h2 style="margin-top:22px">Kayıtlar ve tatiller</h2><div class="card" style="padding:4px 16px">${noted.map(dayRowHtml).join("")}</div>` : ""}`;
 }
 
 function renderSum(){
   const S = settings, A = monthCalc(month, false), P = monthCalc(month, true);
   const cur = todayStr().slice(0,7);
-  const pct = Math.min(100, A.hours / S.baseHours * 100);
-  let h = `<h1>Özet</h1>${monthNav()}`;
-  if(!S.salary) h += `<div class="card warn">Tutarların görünmesi için Ayarlar'dan maaşını gir.</div>`;
-  h += `<div class="card"><h2>Çalışma saati</h2>
-    <div class="row"><span class="big">${H(A.hours)} sa</span><span class="muted">sınır ${H(S.baseHours)} sa</span></div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="kv"><span>Fazla mesai saati</span><b>${H(A.otHours)} sa</b></div>
-    <div class="kv"><span>Eksik (195'e kalan)</span><b>${H(Math.max(0, S.baseHours - A.hours))} sa</b></div>
-    <div class="kv"><span>Vardiya sayısı</span><b>${A.shifts}</b></div></div>`;
-  h += `<div class="card"><h2>Tahmini ek ödeme (brüt)</h2>
-    <div class="kv"><span>Saatlik ücret</span><b>${TL(hourly())}</b></div>
-    <div class="kv"><span>Fazla mesai (×${H(S.otMult)})</span><b>${TL(A.otTL)}</b></div>
+  const pct = A.base > 0 ? Math.min(100, A.hours / A.base * 100) : 100;
+  let h = `<h1>Kazanç</h1><p class="sub">Maaşına ek tahmini ödeme (net esaslı).</p>${monthNav()}`;
+  if(!S.salary) h += `<div class="card note warn">Tutarları görmek için maaşını gir.<div style="height:10px"></div><button class="block" data-act="view" data-v="set">Ayarlar'a git</button></div>`;
+  h += `<div class="card total"><div>Tahmini toplam ek</div><div class="n">${TL(A.extra)}</div><div class="small">Kaydı olmayan vardiyalar çalışılmış sayılır.</div></div>`;
+  if(A.shortMin > 0) h += `<div class="card note warn">Bu ay toplam <b>${A.shortMin} dakika</b> erken çıkış var (≈ ${TL(A.shortTL)} kesinti).</div>`;
+  if(A.invalid) h += `<div class="card note err">${A.invalid} gün, giriş-çıkış saatleri sınır dışında olduğu için çalışılmamış sayılıyor.</div>`;
+  if(A.missing) h += `<div class="card note warn">${A.missing} geçmiş vardiya gününde giriş kaydı yok (çalışılmış sayıldı).</div>`;
+  h += `<div class="card"><h2>Nasıl hesaplandı?</h2>
+    <div class="kv"><span>Fazla mesai (${H(A.otHours)} sa × ${H(S.otMult)})</span><b>${TL(A.otTL)}</b></div>
     <div class="kv"><span>Resmî tatil (${H(A.holHours)} sa)</span><b>${TL(A.holTL)}</b></div>
-    <div class="kv"><span>Erken çıkış: ${A.shortMin} dk</span><b>− ${TL(A.shortTL)}</b></div>
-    <div class="kv"><span><b>Toplam ek</b></span><b>${TL(A.extra)}</b></div></div>`;
-  if(A.shortMin > 0) h += `<div class="card warn">Bu ay toplam <b>${A.shortMin} dk</b> erken çıkış var (≈ ${TL(A.shortTL)} kesinti).</div>`;
-  if(A.invalid) h += `<div class="card err">${A.invalid} gün kart saati sınırları dışında olduğu için çalışılmamış sayılıyor.</div>`;
-  if(A.missing) h += `<div class="card warn">${A.missing} geçmiş vardiya gününde kayıt yok (planlandığı gibi çalışılmış sayıldı).</div>`;
+    <div class="kv"><span>Erken çıkış (${A.shortMin} dk)</span><b>− ${TL(A.shortTL)}</b></div>
+    <div class="kv"><span>Saatlik ücretin</span><b>${TL(hourly())}</b></div></div>`;
+  if(S.salary) h += `<div class="card"><h2>Ay sonu maaşı (tahmini, net)</h2>
+    <div class="kv"><span>Ana maaş</span><b>${TL(S.salary)}</b></div>
+    <div class="kv"><span>Dil primi</span><b>${TL(S.langBonus||0)}</b></div>
+    <div class="kv"><span>Mesai ve tatil eki</span><b>${TL(A.extra)}</b></div>
+    <div class="kv"><span><b>Ayın son günü yatan</b></span><b>${TL(S.salary + (S.langBonus||0) + A.extra)}</b></div>
+    <p class="hint">Bordrodaki diğer net kalemler (görev standardı uyum primi, TSS vb.) dahil değil.</p></div>
+    <div class="card"><h2>Devam primi</h2>
+    <div class="kv"><span>${MONTHS[(+month.slice(5))%12]} ayının 15'inde yatar</span><b>${TL(S.attendBonus||0)}</b></div></div>`;
+  h += `<div class="card"><h2>Çalışma saati</h2>
+    <div class="row"><b style="font-size:30px">${H(A.hours)} saat</b><span class="muted">sınır ${H(A.base)}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="kv"><span>Fazla mesai saati</span><b>${H(A.otHours)} saat</b></div>
+    <div class="kv"><span>Sınıra kalan</span><b>${H(Math.max(0, A.base - A.hours))} saat</b></div>
+    <div class="kv"><span>Vardiya sayısı</span><b>${A.shifts}</b></div></div>`;
   // 25'i kuralı
   const diff = (P.otTL + P.holTL) - (A.otTL + A.holTL);
   h += `<div class="card"><h2>Ayın 25'i kuralı</h2>
     <div class="kv"><span>25'inde hesaplanan (planlı)</span><b>${TL(P.otTL + P.holTL - P.shortTL)}</b></div>
     <div class="kv"><span>Gerçekleşen</span><b>${TL(A.extra)}</b></div>`;
-  if(month <= cur && diff > 0.5) h += `<div class="warn" style="margin-top:8px">25'inden sonra çalışılmayan günler yüzünden <b>${TL(diff)}</b> fazla ödenmiş görünüyor; sonraki maaştan kesilir.</div>`;
-  else h += `<div class="muted small" style="margin-top:8px">25'inden sonraki günler çalışılacak kabul edilip o aya eklenir. Farklılık olursa burada görünür.</div>`;
+  if(month <= cur && diff > 0.5) h += `<div class="note warn">25'inden sonra çalışılmayan günler yüzünden <b>${TL(diff)}</b> fazla ödenmiş görünüyor; sonraki maaştan kesilir.</div>`;
+  else h += `<p class="hint">25'inden sonraki günler çalışılacak kabul edilip o aya eklenir. Fark olursa burada görünür.</p>`;
   h += `</div>`;
   $app.innerHTML = h;
 }
 
 function renderSettings(){
   const S = settings;
-  const f = (id, label, val, type="text", extra="") => `<div><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
-  $app.innerHTML = `<h1>Ayarlar</h1>
+  const f = (id, label, val, type="text", extra="") => `<div><label class="lbl" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
+  $app.innerHTML = `<h1>Ayarlar</h1><p class="sub">Değiştirdikten sonra Kaydet'e bas.</p>
   <form id="setForm">
-    <div class="card"><h2>Maaş ve döngü</h2>
-      ${f("salary","Aylık maaş (TL, brüt)",S.salary||"","number",'step="any" inputmode="decimal"')}
-      ${f("cycleStart","Döngü başlangıcı (bir gündüz vardiyasının ilk günü)",S.cycleStart,"date")}
-      <div class="muted small" style="margin-top:6px">Döngü: 2 gündüz → 2 gece → 2 izin. Günleri takvimden tek tek değiştirebilirsin.</div>
-    </div>
-    <div class="card"><h2>Vardiya saatleri</h2><div class="grid2">
-      ${f("dayStart","Gündüz başlangıç",S.dayStart,"time")}${f("nightStart","Gece başlangıç",S.nightStart,"time")}
-      ${f("dayEarliestIn","Gündüz en erken giriş",S.dayEarliestIn,"time")}${f("dayLatestOut","Gündüz en geç çıkış",S.dayLatestOut,"time")}
-      ${f("nightEarliestIn","Gece en erken giriş",S.nightEarliestIn,"time")}${f("nightLatestOut","Gece en geç çıkış (ertesi gün)",S.nightLatestOut,"time")}
-    </div></div>
-    <div class="card"><h2>Hesap kuralları</h2><div class="grid2">
-      ${f("shiftHours","Vardiya (saat)",S.shiftHours,"number",'step="any"')}${f("yillikHours","Yıllık izin günü (saat)",S.yillikHours,"number",'step="any"')}
-      ${f("baseHours","Fazla mesai sınırı (saat)",S.baseHours,"number",'step="any"')}${f("divisor","Saatlik ücret böleni",S.divisor,"number",'step="any"')}
-      ${f("otMult","Fazla mesai çarpanı",S.otMult,"number",'step="any"')}
-    </div>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:15px;margin-top:14px"><input id="arifeHalf" type="checkbox" style="width:auto" ${S.arifeHalf?"checked":""}> Arife günlerini 13:00'ten sonra tatil say</label></div>
-    <div class="card"><h2>Resmî tatiller</h2>
-      <div class="muted small">Her satır: <code>YYYY-AA-GG;Ad</code> — arife için sonuna <code>;yarim</code> ekle.</div>
-      <textarea id="holidays">${esc(S.holidays)}</textarea></div>
+    <div class="card"><h2>Maaşın (net, TL)</h2>
+      ${f("salary","Ana maaş (primler hariç)",S.salary||"","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000"')}
+      ${f("langBonus","Dil primi",S.langBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
+      ${f("attendBonus","Devam primi",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
+      <p class="hint">Bordrodaki "Ücret Tutarı" (net). Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır. Devam primi maaştan ayrı, ertesi ayın 15'inde yatar.</p></div>
+    <div class="card"><h2>Bugün vardiyanın hangi günü?</h2>${cycleChoices()}
+      <p class="hint">Sıra: 2 gündüz → 2 gece → 2 izin. Tek bir gün farklıysa Takvim'den o güne dokun.</p></div>
+    <details><summary>Gelişmiş ayarlar (genelde gerekmez)</summary>
+      <div class="card"><h2>Vardiya saatleri</h2><div class="grid2">
+        ${f("dayStart","Gündüz başlangıç",S.dayStart,"time")}${f("nightStart","Gece başlangıç",S.nightStart,"time")}
+        ${f("dayEarliestIn","Gündüz en erken giriş",S.dayEarliestIn,"time")}${f("dayLatestOut","Gündüz en geç çıkış",S.dayLatestOut,"time")}
+        ${f("nightEarliestIn","Gece en erken giriş",S.nightEarliestIn,"time")}${f("nightLatestOut","Gece en geç çıkış",S.nightLatestOut,"time")}
+      </div></div>
+      <div class="card"><h2>Hesap kuralları</h2><div class="grid2">
+        ${f("shiftHours","Vardiya (saat)",S.shiftHours,"number",'step="any"')}${f("yillikHours","İzin günü (saat)",S.yillikHours,"number",'step="any"')}
+        ${f("baseDaily","Aylık sınır: gün başına saat (× 30 − Pazar sayısı)",S.baseDaily,"number",'step="any"')}${f("divisor","Saatlik ücret böleni",S.divisor,"number",'step="any"')}
+        ${f("otMult","Fazla mesai çarpanı",S.otMult,"number",'step="any"')}
+      </div>
+      <label class="check"><input id="arifeHalf" type="checkbox" ${S.arifeHalf?"checked":""}> Arife günlerini 13:00'ten sonra tatil say</label></div>
+      <div class="card"><h2>Resmî tatiller</h2>
+        <p class="hint" style="margin:0 0 10px">Her satır: <code>YYYY-AA-GG;Ad</code> — arife için sonuna <code>;yarim</code> ekle.</p>
+        <textarea id="holidays" aria-label="Resmî tatiller">${esc(S.holidays)}</textarea></div>
+    </details>
     <button class="primary block" type="submit">Kaydet</button>
   </form>
-  <div style="height:12px"></div>
-  <div class="muted small" style="text-align:center;margin-bottom:8px">${esc(user.email)}</div>
-  <button class="danger block" data-act="logout">Çıkış yap</button>`;
+  <div class="card center" style="margin-top:28px"><p class="muted small" style="margin:0 0 12px">${esc(user.email)}</p>
+  <button class="danger block" data-act="logout">Hesaptan çıkış yap</button></div>`;
 }
 
-/* ---------- Gün düzenleme penceresi ---------- */
-function openEdit(date){
-  const rec = days[date] || {}, sched = scheduled(date);
-  const types = Object.keys(LABEL).map(k => `<option value="${k}" ${(rec.type||"auto")===k?"selected":""}>${LABEL[k]}${k==="auto"?` (${LABEL[sched]})`:""}</option>`).join("");
-  $dlg.innerHTML = `<form method="dialog" id="editForm" data-d="${date}">
-    <h2 style="color:var(--text)">${wday(date)} ${date.split("-").reverse().join(".")}</h2>
-    <label>Gün tipi</label><select id="eType">${types}</select>
-    <div class="grid2"><div><label>Giriş</label><input id="eIn" type="time" value="${rec.in||""}"></div>
-    <div><label>Çıkış</label><input id="eOut" type="time" value="${rec.out||""}"></div></div>
-    <div class="muted small" style="margin-top:4px">Gece vardiyasında çıkış ertesi sabahın saatidir.</div>
-    <label>Not</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
-    <div style="height:14px"></div>
-    <div class="grid2"><button type="button" data-act="closeDlg">Vazgeç</button><button class="primary" type="submit">Kaydet</button></div>
-    <div style="height:8px"></div><button type="button" class="danger block" data-act="clearDay" data-d="${date}">Kaydı temizle</button>
-  </form>`;
+/* ---------- Pencereler ---------- */
+// yanlışlıkla basmaya karşı onay
+function openPunch(date, k){
+  const now = nowClock();
+  const early = k === "in" && earlyIn(date);
+  if(early){   // erken saatte kaydet düğmesi yok: yanlışlıkla basılırsa gün yanar
+    $dlg.innerHTML = `<div class="center"><h2 tabindex="-1" autofocus class="warn-t">⚠ Erken giriş!</h2>
+      <div style="font-size:60px;font-weight:800;line-height:1.2">${now}</div></div>
+      <div class="note warn center" style="margin:0 0 16px">En erken giriş saatin <b>${esc(early.at)}</b> (${durTxt(early.left)} kaldı). Daha erken basılan giriş, günü <b>çalışılmamış</b> saydırır.</div>
+      <button class="primary block" data-act="closeDlg">Tamam, bekleyeceğim</button>
+      <div style="height:10px"></div><button class="block" data-act="edit" data-d="${date}">Saati kendim yazacağım</button>`;
+    $dlg.showModal();
+    return;
+  }
+  $dlg.innerHTML = `<div class="center"><h2 tabindex="-1" autofocus>${k === "in" ? "Giriş" : "Çıkış"} saati</h2>
+    <div style="font-size:60px;font-weight:800;line-height:1.2">${now}</div>
+    <p class="muted">${longDate(date)} için kaydedilsin mi?</p></div>
+    <button class="primary block" data-act="confirmPunch" data-k="${k}" data-d="${date}" data-t="${now}">Evet, kaydet</button>
+    <div style="height:10px"></div><button class="block" data-act="edit" data-d="${date}">Unuttum, saati kendim yazacağım</button>
+    <div style="height:10px"></div><button class="block" data-act="closeDlg">Vazgeç</button>`;
   $dlg.showModal();
 }
 
 function openRange(){
+  const opts = ["yillik","mazeret","sosyal","rapor","ucretsiz"].map(k => `<option value="${k}">${LABEL[k]}</option>`).join("");
   $dlg.innerHTML = `<form method="dialog" id="rangeForm">
-    <h2 style="color:var(--text)">İzin aralığı</h2>
-    <label>Tür</label><select id="rType"><option value="yillik">Yıllık izin</option><option value="rapor">Rapor</option><option value="mazeret">Mazeret izni</option><option value="ucretsiz">Ücretsiz izin</option></select>
-    <div class="grid2"><div><label>İlk gün</label><input id="rFrom" type="date" value="${month}-01" required></div>
-    <div><label>Son gün</label><input id="rTo" type="date" value="${month}-01" required></div></div>
-    <div class="muted small" style="margin-top:8px">Aralıktaki her gün (off günler dahil) bu türe çevrilir, o günlerin giriş/çıkış saatleri silinir. Yıllık izinde her takvim günü ${H(settings.yillikHours)} sa sayılır.</div>
-    <div style="height:14px"></div>
+    <h2>İzin aralığı</h2>
+    <label class="lbl">Tür</label><select id="rType">${opts}</select>
+    <div class="grid2"><div><label class="lbl">İlk gün</label><input id="rFrom" type="date" value="${month}-01" required></div>
+    <div><label class="lbl">Son gün</label><input id="rTo" type="date" value="${month}-01" required></div></div>
+    <p class="hint">Aralıktaki her gün (off günler dahil) bu türe çevrilir, o günlerin giriş/çıkış saatleri silinir. Yıllık izinde her takvim günü ${H(settings.yillikHours)} saat sayılır.</p>
     <div class="grid2"><button type="button" data-act="closeDlg">Vazgeç</button><button class="primary" type="submit">Uygula</button></div>
   </form>`;
   $dlg.showModal();
+}
+
+function openEdit(date){
+  const rec = days[date] || {}, sched = scheduled(date), sel = rec.type || "auto";
+  const types = Object.keys(LABEL).map(k => `<label class="${k==="auto"?"wide":""}"><input type="radio" name="eType" value="${k}" ${sel===k?"checked":""}><span><i class="dot ${k==="auto"?sched:k}"></i>${k==="auto"?`Programdaki gibi (${LABEL[sched]})`:LABEL[k]}</span></label>`).join("");
+  $dlg.innerHTML = `<form method="dialog" id="editForm" data-d="${date}">
+    <h2 tabindex="-1" autofocus style="font-size:22px">${longDate(date)} ${WDL[wday(date)]}</h2>
+    <div class="grid2"><div><label class="lbl" for="eIn">Giriş saati</label><input id="eIn" type="time" value="${esc(rec.in||"")}"></div>
+    <div><label class="lbl" for="eOut">Çıkış saati</label><input id="eOut" type="time" value="${esc(rec.out||"")}"></div></div>
+    <p class="hint">Gece vardiyasında çıkış, ertesi sabahın saatidir.</p>
+    <details class="inner"><summary>Gün tipi: <b>${LABEL[sel === "auto" ? sched : sel]}</b> ▾</summary><div class="choices">${types}</div></details>
+    <label class="lbl" for="eNote">Not (istersen)</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
+    <div style="height:18px"></div>
+    <button class="primary block" type="submit">Kaydet</button>
+    <div style="height:10px"></div><button type="button" class="block" data-act="closeDlg">Vazgeç</button>
+    ${days[date] ? `<div style="height:10px"></div><button type="button" class="danger block" data-act="clearDay" data-d="${date}">Bu günün kaydını sil</button>` : ""}
+  </form>`;
+  if(!$dlg.open) $dlg.showModal();
+  $dlg.scrollTop = 0;
 }
 
 /* ---------- Olaylar ---------- */
@@ -455,16 +696,17 @@ document.addEventListener("click", async e => {
   else if(a === "closeDlg") $dlg.close();
   else if(a === "clearDay"){ if(confirm("Bu günün kaydı silinsin mi?")){ await saveDay(el.dataset.d, {}); $dlg.close(); toast("Kayıt temizlendi"); } }
   else if(a === "logout"){ await signOut(auth); }
-  else if(a === "punch"){
-    const date = activeDate(), rec = { ...(days[date] || {}) }, k = el.dataset.k;
-    rec[k] = nowClock();
-    el.disabled = true;
-    try{
-      await saveDay(date, rec);
-      const c = dayCalc(date); // days güncellemesi snapshot ile gelir; anlık tahmin için geçici hesap
-      toast(k === "in" ? `Giriş kaydedildi: ${rec.in}` : `Çıkış kaydedildi: ${rec.out}`);
-    }catch{ el.disabled = false; }
+  else if(a === "punch") openPunch(el.dataset.d, el.dataset.k);
+  else if(a === "confirmPunch"){
+    const { d: date, k, t } = el.dataset, rec = { ...(days[date] || {}), [k]: t };
+    el.disabled = true; $dlg.close();
+    try{ await saveDay(date, rec); toast(k === "in" ? `✓ Giriş kaydedildi: ${t}` : `✓ Çıkış kaydedildi: ${t}`); }catch{}
   }
+});
+
+document.addEventListener("change", e => {
+  const id = e.target.dataset?.show;
+  if(id) document.getElementById(id).type = e.target.checked ? "text" : "password";
 });
 
 document.addEventListener("submit", async e => {
@@ -480,7 +722,7 @@ document.addEventListener("submit", async e => {
   } else if(f.id === "editForm"){
     e.preventDefault();
     const date = f.dataset.d;
-    const data = { type: document.getElementById("eType").value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim() };
+    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim() };
     Object.keys(data).forEach(k => { if(!data[k]) delete data[k]; });
     if(data.type === "auto") delete data.type;
     try{ await saveDay(date, data); $dlg.close(); toast("Kaydedildi"); }catch{}
@@ -495,19 +737,26 @@ document.addEventListener("submit", async e => {
     }
     try{ await batch.commit(); $dlg.close(); toast(`${n} gün işaretlendi`); }
     catch(err){ toast("Kaydedilemedi: " + err.code); }
+  } else if(f.id === "setupForm"){
+    e.preventDefault();
+    const s = { ...settings, cycleStart: addDays(todayStr(), -Number(f.elements.pos.value)), salary: parseFloat(f.elements.uSalary.value) || 0 };
+    try{ await setDoc(doc(db, "users", user.uid, "meta", "settings"), s); toast("✓ Hazır"); }
+    catch(err){ toast("Kaydedilemedi: " + err.code); }
   } else if(f.id === "setForm"){
     e.preventDefault();
     const g = id => document.getElementById(id), num = (id, d) => { const v = parseFloat(g(id).value); return isNaN(v) ? d : v; };
     const s = {
-      salary: num("salary",0), cycleStart: g("cycleStart").value,
+      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0),
+      // seçim değişmediyse mevcut döngü başlangıcı korunur
+      cycleStart: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? settings.cycleStart : addDays(todayStr(), -Number(f.elements.pos.value)),
       dayStart: g("dayStart").value || DEF.dayStart, nightStart: g("nightStart").value || DEF.nightStart,
       dayEarliestIn: g("dayEarliestIn").value || DEF.dayEarliestIn, dayLatestOut: g("dayLatestOut").value || DEF.dayLatestOut,
       nightEarliestIn: g("nightEarliestIn").value || DEF.nightEarliestIn, nightLatestOut: g("nightLatestOut").value || DEF.nightLatestOut,
-      shiftHours: num("shiftHours",DEF.shiftHours), yillikHours: num("yillikHours",DEF.yillikHours), baseHours: num("baseHours",DEF.baseHours),
+      shiftHours: num("shiftHours",DEF.shiftHours), yillikHours: num("yillikHours",DEF.yillikHours), baseDaily: num("baseDaily",DEF.baseDaily),
       divisor: num("divisor",DEF.divisor) || DEF.divisor, otMult: num("otMult",DEF.otMult),
       arifeHalf: g("arifeHalf").checked, holidays: g("holidays").value
     };
-    try{ await setDoc(doc(db, "users", user.uid, "meta", "settings"), s); toast("Ayarlar kaydedildi"); }
+    try{ await setDoc(doc(db, "users", user.uid, "meta", "settings"), s); toast("✓ Ayarlar kaydedildi"); }
     catch(err){ toast("Kaydedilemedi: " + err.code); }
   }
 });

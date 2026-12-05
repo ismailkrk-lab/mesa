@@ -13,4 +13,4 @@ Vardiyalı çalışma için mesai giriş/çıkış, fazla mesai ve resmî tatil 
 - Döngü: 2 gündüz (06:30–18:30), 2 gece (18:30–06:30), 2 izin.
 - Erken giriş vardiya başından sayılır; gerekli çıkış = sayılan giriş + 12 sa; eksik dakika TL olarak düşer.
 - Kart sınırları dışındaki gün çalışılmamış sayılır.
-- Saatlik ücret = maaş / 225; 195 sa üstü ×1,5; resmî tatil saatleri için +1 saatlik ücret; yıllık izin 7,5 sa.
+- Saatlik ücret = maaş / 225; 195 sa üstü ×1,5; resmî tatil saatleri için +1 saatlik ücret; yıllık, idari ve sosyal izin günü 7,5 sa (idari ve sosyal: 1 Temmuz 2026 sonrası).
