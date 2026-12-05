@@ -199,7 +199,7 @@ h2[tabindex]:focus{outline:0}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /* ====== FIREBASE AYARI: Firebase Console > Proje ayarları > Web uygulaması > yapılandırma ====== */
 const firebaseConfig = {
@@ -223,11 +223,11 @@ const DEF_HOL = [
 ].join("\n");
 
 const DEF = {
-  salary: 0, langBonus: 0, attendBonus: 0, cycleStart: "",
+  salary: 0, langBonus: 0, attendBonus: 0, otherNet: 0, cycleStart: "",
   dayStart: "06:30", nightStart: "18:30",
   dayEarliestIn: "06:00", dayLatestOut: "19:30",
   nightEarliestIn: "18:00", nightLatestOut: "07:30",
-  shiftHours: 11, yillikHours: 7.5, baseHours: 195, divisor: 225, otMult: 1.5,
+  shiftHours: 11, yillikHours: 7.5, baseDaily: 7.5, divisor: 225, otMult: 1.5,
   arifeHalf: false, holidays: DEF_HOL
 };
 const CYCLE = ["gunduz","gunduz","gece","gece","off","off"];
@@ -271,7 +271,14 @@ function scheduled(date){
   return CYCLE[i];
 }
 
+// Bordro ile hesap arasındaki farkı kapatmak için güne elle eklenen saat düzeltmesi (+/−)
 function dayCalc(date, ignoreRec){
+  const r = dayCalc0(date, ignoreRec), adj = ignoreRec ? 0 : Number(r.rec.adj) || 0;
+  r.adj = adj; r.hours += adj;
+  return r;
+}
+
+function dayCalc0(date, ignoreRec){
   const S = settings, rec = ignoreRec ? {} : (days[date] || {});
   const sched = scheduled(date);
   const type = (rec.type && rec.type !== "auto") ? rec.type : sched;
@@ -301,7 +308,8 @@ function dayCalc(date, ignoreRec){
     r.reqOut = r.effIn + 720;
     if(outM != null){
       r.shortMin = Math.max(0, r.reqOut - outM);
-      r.shortTL = r.shortMin * hourly() / 60;
+      r.shortTL = r.shortMin * hourly() * S.otMult / 60;   // erken çıkış süresi fazla mesai saatinden düşer (bordro: Eylül 2026)
+      r.hours = S.shiftHours - r.shortMin / 60;
     }
   }
   // resmî tatil: vardiya aralığı [start, start+12sa] ile tatil pencereleri
@@ -316,23 +324,33 @@ function dayCalc(date, ignoreRec){
   return r;
 }
 
+// Fazla mesai tabanı bordroya göre: 7,5 sa x (30 - ayın Pazar sayısı). Ekim 2026: 195, Kasım 2026: 187,5
+function monthBase(ym){
+  let sun = 0;
+  for(let d=1; d<=dim(ym); d++) if(new Date(dnum(`${ym}-${pad(d)}`)*86400000).getUTCDay() === 0) sun++;
+  return settings.baseDaily * (30 - sun);
+}
+
 // planned=true: ayın 25'inden sonraki günler programa göre (kayıtsız) sayılır
 function monthCalc(ym, planned){
   const S = settings, n = dim(ym), t = todayStr();
-  const m = { hours:0, shortMin:0, shortTL:0, holHours:0, holTL:0, invalid:0, missing:0, shifts:0, list:[] };
+  const m = { base: monthBase(ym), hours:0, shortMin:0, shortTL:0, holHours:0, holTL:0, invalid:0, missing:0, shifts:0, list:[] };
   for(let d=1; d<=n; d++){
     const date = `${ym}-${pad(d)}`;
     const c = dayCalc(date, planned && d > 25);
     m.list.push(c);
-    m.hours += c.hours; m.shortMin += c.shortMin; m.shortTL += c.shortTL;
+    m.hours += c.hours; m.shortMin += c.shortMin;
     m.holHours += c.holHours; m.holTL += c.holTL;
     const isShift = c.type === "gunduz" || c.type === "gece";
     if(isShift){ m.shifts++; if(!c.valid) m.invalid++; if(date < t && !c.rec.in) m.missing++; }
   }
   const h = hourly();
-  m.otHours = Math.max(0, m.hours - S.baseHours);
+  m.otHours = Math.max(0, m.hours - m.base);
   m.otTL = m.otHours * h * S.otMult;
-  m.extra = m.otTL + m.holTL - m.shortTL;
+  // erken çıkışın fazla mesai tutarına etkisi (zaten otTL içinde düşülmüş, yalnızca bilgi)
+  const otNoShort = Math.max(0, m.hours + m.shortMin / 60 - m.base);
+  m.shortTL = (otNoShort - m.otHours) * h * S.otMult;
+  m.extra = m.otTL + m.holTL;
   return m;
 }
 
@@ -353,7 +371,7 @@ function startData(){
 function stopData(){ unsubs.forEach(u => u()); unsubs = []; days = {}; settings = {...DEF}; holidays = parseHol(DEF.holidays); }
 
 async function saveDay(date, data){
-  const empty = (!data.type || data.type === "auto") && !data.in && !data.out && !data.note;
+  const empty = (!data.type || data.type === "auto") && !data.in && !data.out && !data.note && !data.adj;
   const ref = doc(db, "users", user.uid, "days", date);
   try{ empty ? await deleteDoc(ref) : await setDoc(ref, data); }
   catch(e){ toast("Kaydedilemedi: " + e.code); throw e; }
@@ -444,8 +462,8 @@ function renderToday(){
     $app.innerHTML = `<h1>Hoş geldin</h1><p class="sub">Başlamak için iki soru yeter.</p>
     <form id="setupForm">
       <div class="card"><h2>1. Bugün vardiyanın hangi günü?</h2>${cycleChoices()}</div>
-      <div class="card"><h2>2. Ana maaşın kaç TL? (brüt)</h2>
-        <input id="uSalary" type="number" step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000" aria-label="Ana maaş, brüt">
+      <div class="card"><h2>2. Ana maaşın kaç TL? (net)</h2>
+        <input id="uSalary" type="number" step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000" aria-label="Ana maaş, net">
         <p class="hint">Dil ve devam primini katma. Boş bırakabilirsin, sonra Ayarlar'dan girersin.</p></div>
       <button class="primary block" type="submit">Başla</button>
     </form>`;
@@ -487,7 +505,7 @@ function renderToday(){
       h += `<div class="row"><span>En erken çıkış saatin</span><b style="font-size:24px">${mstr(c.reqOut)}</b></div>
         <div class="center ${left > 0 ? "muted" : "ok-t"}">${left > 0 ? `Kalan süre: <b>${durTxt(left)}</b>` : "<b>✓ Süren doldu, çıkabilirsin</b>"}</div>`;
     }
-    if(c.shortMin > 0) h += `<div class="note warn">${c.shortMin} dakika erken çıkış. Yaklaşık ${TL(c.shortTL)} kesilir.</div>`;
+    if(c.shortMin > 0) h += `<div class="note warn">${c.shortMin} dakika erken çıkış. Fazla mesai saatinden düşer (≈ ${TL(c.shortTL)}).</div>`;
     if(!c.valid) h += `<div class="note err">Dikkat: Bu gün çalışılmamış sayılıyor. Saat yanlışsa aşağıdan düzelt.</div>`;
     c.issues.forEach(i => h += `<div class="note ${c.valid?"warn":"err"}">⚠ ${esc(i)}</div>`);
     h += `<div style="height:14px"></div><button class="block" data-act="edit" data-d="${date}">✎ Saati elle düzelt</button></div>`;
@@ -500,9 +518,9 @@ function renderToday(){
   }).join("")}</div>`;
 
   const ym = todayStr().slice(0,7), m = monthCalc(ym, true);
-  const pct = S.baseHours > 0 ? Math.min(100, m.hours / S.baseHours * 100) : 100;
+  const pct = m.base > 0 ? Math.min(100, m.hours / m.base * 100) : 100;
   h += `<div class="card"><h2>${MONTHS[+ym.slice(5)-1]} ayı planı</h2>
-    <div class="row"><b>${H(m.hours)} saat</b><span class="muted">sınır ${H(S.baseHours)} saat</span></div>
+    <div class="row"><b>${H(m.hours)} saat</b><span class="muted">sınır ${H(m.base)} saat</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="muted small">${m.otHours > 0 ? `Planlanan fazla mesai: <b>${H(m.otHours)} saat</b>` : "Henüz fazla mesai görünmüyor."}</div></div>`;
   $app.innerHTML = h;
@@ -519,6 +537,7 @@ function dayRowHtml(c){
     if(!c.valid) info += `<div class="small err-t">Çalışılmamış sayılır</div>`;
     else if(c.issues.length) info += `<div class="small warn-t">⚠ ${esc(c.issues[0])}</div>`;
   } else if(c.hours) info = `<span class="muted">${H(c.hours)} saat sayılır</span>`;
+  if(c.adj) info += `<div class="small warn-t">Saat düzeltmesi: ${c.adj > 0 ? "+" : ""}${H(c.adj)} sa</div>`;
   if(c.rec.note) info += `<div class="muted small">${esc(c.rec.note)}</div>`;
   return `<button class="day" data-act="edit" data-d="${date}">
     <span class="d"><b>${+date.slice(8)}</b><span class="muted small">${wday(date)}</span></span>
@@ -541,8 +560,9 @@ function renderCal(){
     const mark = bad ? `<em class="err-t">!</em>` : done ? `<em class="ok-t">✓</em>` : "";
     return `<button data-act="edit" data-d="${c.date}" class="${c.date===t?"today":""} ${holName(c.date)?"hol":""}" aria-label="${longDate(c.date)}, ${LABEL[c.type]}">${mark}<b>${+c.date.slice(8)}</b><span class="dot ${c.type}"></span></button>`;
   }).join("");
-  const noted = m.list.filter(c => c.rec.in || c.rec.out || c.rec.note || (c.rec.type && c.rec.type !== "auto") || holName(c.date));
+  const noted = m.list.filter(c => c.rec.in || c.rec.out || c.rec.note || c.rec.adj || (c.rec.type && c.rec.type !== "auto") || holName(c.date));
   $app.innerHTML = `<h1>Takvim</h1><p class="sub">Değiştirmek istediğin güne dokun.</p>${monthNav()}
+    <button class="block" data-act="range" style="margin-bottom:12px">İzin aralığı ekle (yıllık izin, rapor…)</button>
     <div class="card" style="padding:12px 8px"><div class="cal">${["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(d => `<span class="wd">${d}</span>`).join("")}${"<span></span>".repeat(lead)}${cells}</div>
     <div class="legend" style="padding:0 6px"><span><i class="dot gunduz"></i>Gündüz</span><span><i class="dot gece"></i>Gece</span><span><i class="dot off"></i>Off</span><span><i class="dot yillik"></i>İzin / rapor</span><span><b class="ok-t">✓</b>Tamam</span><span><b class="err-t">!</b>Kontrol et</span><span><b class="err-t"><u>1</u></b>Resmî tatil</span></div></div>
     ${noted.length ? `<h2 style="margin-top:22px">Kayıtlar ve tatiller</h2><div class="card" style="padding:4px 16px">${noted.map(dayRowHtml).join("")}</div>` : ""}`;
@@ -551,34 +571,36 @@ function renderCal(){
 function renderSum(){
   const S = settings, A = monthCalc(month, false), P = monthCalc(month, true);
   const cur = todayStr().slice(0,7);
-  const pct = S.baseHours > 0 ? Math.min(100, A.hours / S.baseHours * 100) : 100;
-  let h = `<h1>Kazanç</h1><p class="sub">Maaşına ek tahmini ödeme (brüt).</p>${monthNav()}`;
+  const pct = A.base > 0 ? Math.min(100, A.hours / A.base * 100) : 100;
+  let h = `<h1>Kazanç</h1><p class="sub">Maaşına ek tahmini ödeme (net esaslı).</p>${monthNav()}`;
   if(!S.salary) h += `<div class="card note warn">Tutarları görmek için maaşını gir.<div style="height:10px"></div><button class="block" data-act="view" data-v="set">Ayarlar'a git</button></div>`;
   h += `<div class="card total"><div>Tahmini toplam ek</div><div class="n">${TL(A.extra)}</div><div class="small">Kaydı olmayan vardiyalar çalışılmış sayılır.</div></div>`;
-  if(A.shortMin > 0) h += `<div class="card note warn">Bu ay toplam <b>${A.shortMin} dakika</b> erken çıkış var (≈ ${TL(A.shortTL)} kesinti).</div>`;
+  if(A.shortMin > 0) h += `<div class="card note warn">Bu ay toplam <b>${A.shortMin} dakika</b> erken çıkış var. Fazla mesai saatinden düşüldü (≈ ${TL(A.shortTL)}).</div>`;
   if(A.invalid) h += `<div class="card note err">${A.invalid} gün, giriş-çıkış saatleri sınır dışında olduğu için çalışılmamış sayılıyor.</div>`;
   if(A.missing) h += `<div class="card note warn">${A.missing} geçmiş vardiya gününde giriş kaydı yok (çalışılmış sayıldı).</div>`;
   h += `<div class="card"><h2>Nasıl hesaplandı?</h2>
     <div class="kv"><span>Fazla mesai (${H(A.otHours)} sa × ${H(S.otMult)})</span><b>${TL(A.otTL)}</b></div>
     <div class="kv"><span>Resmî tatil (${H(A.holHours)} sa)</span><b>${TL(A.holTL)}</b></div>
-    <div class="kv"><span>Erken çıkış (${A.shortMin} dk)</span><b>− ${TL(A.shortTL)}</b></div>
+    <div class="kv"><span>Erken çıkış (${A.shortMin} dk), yukarıdaki fazla mesaiye dahil</span><b>− ${TL(A.shortTL)}</b></div>
     <div class="kv"><span>Saatlik ücretin</span><b>${TL(hourly())}</b></div></div>`;
-  if(S.salary) h += `<div class="card"><h2>Aylık brüt tahmini</h2>
+  if(S.salary) h += `<div class="card"><h2>Ay sonu maaşı (tahmini, net)</h2>
     <div class="kv"><span>Ana maaş</span><b>${TL(S.salary)}</b></div>
     <div class="kv"><span>Dil primi</span><b>${TL(S.langBonus||0)}</b></div>
-    <div class="kv"><span>Devam primi</span><b>${TL(S.attendBonus||0)}</b></div>
     <div class="kv"><span>Mesai ve tatil eki</span><b>${TL(A.extra)}</b></div>
-    <div class="kv"><span><b>Toplam</b></span><b>${TL(S.salary + (S.langBonus||0) + (S.attendBonus||0) + A.extra)}</b></div></div>`;
+    ${S.otherNet ? `<div class="kv"><span>Diğer net kalemler</span><b>${TL(S.otherNet)}</b></div>` : ""}
+    <div class="kv"><span><b>Ayın son günü yatan</b></span><b>${TL(S.salary + (S.langBonus||0) + (S.otherNet||0) + A.extra)}</b></div></div>
+    <div class="card"><h2>Devam primi</h2>
+    <div class="kv"><span>${MONTHS[(+month.slice(5))%12]} ayının 15'inde yatar</span><b>${TL(S.attendBonus||0)}</b></div></div>`;
   h += `<div class="card"><h2>Çalışma saati</h2>
-    <div class="row"><b style="font-size:30px">${H(A.hours)} saat</b><span class="muted">sınır ${H(S.baseHours)}</span></div>
+    <div class="row"><b style="font-size:30px">${H(A.hours)} saat</b><span class="muted">sınır ${H(A.base)}</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="kv"><span>Fazla mesai saati</span><b>${H(A.otHours)} saat</b></div>
-    <div class="kv"><span>Sınıra kalan</span><b>${H(Math.max(0, S.baseHours - A.hours))} saat</b></div>
+    <div class="kv"><span>Sınıra kalan</span><b>${H(Math.max(0, A.base - A.hours))} saat</b></div>
     <div class="kv"><span>Vardiya sayısı</span><b>${A.shifts}</b></div></div>`;
   // 25'i kuralı
   const diff = (P.otTL + P.holTL) - (A.otTL + A.holTL);
   h += `<div class="card"><h2>Ayın 25'i kuralı</h2>
-    <div class="kv"><span>25'inde hesaplanan (planlı)</span><b>${TL(P.otTL + P.holTL - P.shortTL)}</b></div>
+    <div class="kv"><span>25'inde hesaplanan (planlı)</span><b>${TL(P.extra)}</b></div>
     <div class="kv"><span>Gerçekleşen</span><b>${TL(A.extra)}</b></div>`;
   if(month <= cur && diff > 0.5) h += `<div class="note warn">25'inden sonra çalışılmayan günler yüzünden <b>${TL(diff)}</b> fazla ödenmiş görünüyor; sonraki maaştan kesilir.</div>`;
   else h += `<p class="hint">25'inden sonraki günler çalışılacak kabul edilip o aya eklenir. Fark olursa burada görünür.</p>`;
@@ -591,11 +613,12 @@ function renderSettings(){
   const f = (id, label, val, type="text", extra="") => `<div><label class="lbl" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
   $app.innerHTML = `<h1>Ayarlar</h1><p class="sub">Değiştirdikten sonra Kaydet'e bas.</p>
   <form id="setForm">
-    <div class="card"><h2>Maaşın (brüt, TL)</h2>
+    <div class="card"><h2>Maaşın (net, TL)</h2>
       ${f("salary","Ana maaş (primler hariç)",S.salary||"","number",'step="any" min="0" inputmode="decimal" placeholder="Örnek: 45000"')}
       ${f("langBonus","Dil primi",S.langBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
-      ${f("attendBonus","Devam primi",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
-      <p class="hint">Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır.</p></div>
+      ${f("attendBonus","Devam primi (ertesi ayın 15'inde yatan)",S.attendBonus||"","number",'step="any" min="0" inputmode="decimal" placeholder="Yoksa boş bırak"')}
+      ${f("otherNet","Diğer net kalemler (TSS vb., eksi olabilir)",S.otherNet||"","number",'step="any" inputmode="decimal" placeholder="Örnek: -988,35"')}
+      <p class="hint">Bordrodaki "Ücret Tutarı" (net). Fazla mesai ve kesintiler yalnızca ana maaştan hesaplanır. Devam primi maaştan ayrı, ertesi ayın 15'inde yatar.</p></div>
     <div class="card"><h2>Bugün vardiyanın hangi günü?</h2>${cycleChoices()}
       <p class="hint">Sıra: 2 gündüz → 2 gece → 2 izin. Tek bir gün farklıysa Takvim'den o güne dokun.</p></div>
     <details><summary>Gelişmiş ayarlar (genelde gerekmez)</summary>
@@ -606,7 +629,7 @@ function renderSettings(){
       </div></div>
       <div class="card"><h2>Hesap kuralları</h2><div class="grid2">
         ${f("shiftHours","Vardiya (saat)",S.shiftHours,"number",'step="any"')}${f("yillikHours","İzin günü (saat)",S.yillikHours,"number",'step="any"')}
-        ${f("baseHours","Fazla mesai sınırı (saat)",S.baseHours,"number",'step="any"')}${f("divisor","Saatlik ücret böleni",S.divisor,"number",'step="any"')}
+        ${f("baseDaily","Aylık sınır: gün başına saat (× 30 − Pazar sayısı)",S.baseDaily,"number",'step="any"')}${f("divisor","Saatlik ücret böleni",S.divisor,"number",'step="any"')}
         ${f("otMult","Fazla mesai çarpanı",S.otMult,"number",'step="any"')}
       </div>
       <label class="check"><input id="arifeHalf" type="checkbox" ${S.arifeHalf?"checked":""}> Arife günlerini 13:00'ten sonra tatil say</label></div>
@@ -643,6 +666,19 @@ function openPunch(date, k){
   $dlg.showModal();
 }
 
+function openRange(){
+  const opts = ["yillik","mazeret","sosyal","rapor","ucretsiz"].map(k => `<option value="${k}">${LABEL[k]}</option>`).join("");
+  $dlg.innerHTML = `<form method="dialog" id="rangeForm">
+    <h2>İzin aralığı</h2>
+    <label class="lbl">Tür</label><select id="rType">${opts}</select>
+    <div class="grid2"><div><label class="lbl">İlk gün</label><input id="rFrom" type="date" value="${month}-01" required></div>
+    <div><label class="lbl">Son gün</label><input id="rTo" type="date" value="${month}-01" required></div></div>
+    <p class="hint">Aralıktaki her gün (off günler dahil) bu türe çevrilir, o günlerin giriş/çıkış saatleri silinir. Yıllık izinde her takvim günü ${H(settings.yillikHours)} saat sayılır.</p>
+    <div class="grid2"><button type="button" data-act="closeDlg">Vazgeç</button><button class="primary" type="submit">Uygula</button></div>
+  </form>`;
+  $dlg.showModal();
+}
+
 function openEdit(date){
   const rec = days[date] || {}, sched = scheduled(date), sel = rec.type || "auto";
   const types = Object.keys(LABEL).map(k => `<label class="${k==="auto"?"wide":""}"><input type="radio" name="eType" value="${k}" ${sel===k?"checked":""}><span><i class="dot ${k==="auto"?sched:k}"></i>${k==="auto"?`Programdaki gibi (${LABEL[sched]})`:LABEL[k]}</span></label>`).join("");
@@ -651,6 +687,7 @@ function openEdit(date){
     <div class="grid2"><div><label class="lbl" for="eIn">Giriş saati</label><input id="eIn" type="time" value="${esc(rec.in||"")}"></div>
     <div><label class="lbl" for="eOut">Çıkış saati</label><input id="eOut" type="time" value="${esc(rec.out||"")}"></div></div>
     <p class="hint">Gece vardiyasında çıkış, ertesi sabahın saatidir.</p>
+    <label class="lbl" for="eAdj">Saat düzeltmesi (bordro farkı, + veya −)</label><input id="eAdj" type="number" step="any" inputmode="decimal" value="${rec.adj||""}" placeholder="Örnek: -4,5">
     <details class="inner"><summary>Gün tipi: <b>${LABEL[sel === "auto" ? sched : sel]}</b> ▾</summary><div class="choices">${types}</div></details>
     <label class="lbl" for="eNote">Not (istersen)</label><input id="eNote" type="text" value="${esc(rec.note||"")}">
     <div style="height:18px"></div>
@@ -669,6 +706,7 @@ document.addEventListener("click", async e => {
   if(a === "view"){ view = el.dataset.v; render(); window.scrollTo(0,0); }
   else if(a === "mon"){ const [y,m] = month.split("-").map(Number); const t = new Date(y, m-1+Number(el.dataset.n), 1); month = `${t.getFullYear()}-${pad(t.getMonth()+1)}`; render(); }
   else if(a === "edit") openEdit(el.dataset.d);
+  else if(a === "range") openRange();
   else if(a === "closeDlg") $dlg.close();
   else if(a === "clearDay"){ if(confirm("Bu günün kaydı silinsin mi?")){ await saveDay(el.dataset.d, {}); $dlg.close(); toast("Kayıt temizlendi"); } }
   else if(a === "logout"){ await signOut(auth); }
@@ -698,10 +736,21 @@ document.addEventListener("submit", async e => {
   } else if(f.id === "editForm"){
     e.preventDefault();
     const date = f.dataset.d;
-    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim() };
+    const data = { type: f.elements.eType.value, in: document.getElementById("eIn").value, out: document.getElementById("eOut").value, note: document.getElementById("eNote").value.trim(), adj: parseFloat(document.getElementById("eAdj").value.replace(",",".")) || 0 };
     Object.keys(data).forEach(k => { if(!data[k]) delete data[k]; });
     if(data.type === "auto") delete data.type;
     try{ await saveDay(date, data); $dlg.close(); toast("Kaydedildi"); }catch{}
+  } else if(f.id === "rangeForm"){
+    e.preventDefault();
+    const from = document.getElementById("rFrom").value, to = document.getElementById("rTo").value, type = document.getElementById("rType").value;
+    if(!from || !to || to < from || dnum(to) - dnum(from) > 90){ toast("Tarih aralığı geçersiz"); return; }
+    const batch = writeBatch(db); let n = 0;
+    for(let d = from; d <= to; d = addDays(d, 1)){
+      const rec = { type }; const note = days[d] && days[d].note; if(note) rec.note = note;
+      batch.set(doc(db, "users", user.uid, "days", d), rec); n++;
+    }
+    try{ await batch.commit(); $dlg.close(); toast(`${n} gün işaretlendi`); }
+    catch(err){ toast("Kaydedilemedi: " + err.code); }
   } else if(f.id === "setupForm"){
     e.preventDefault();
     const s = { ...settings, cycleStart: addDays(todayStr(), -Number(f.elements.pos.value)), salary: parseFloat(f.elements.uSalary.value) || 0 };
@@ -711,13 +760,13 @@ document.addEventListener("submit", async e => {
     e.preventDefault();
     const g = id => document.getElementById(id), num = (id, d) => { const v = parseFloat(g(id).value); return isNaN(v) ? d : v; };
     const s = {
-      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0),
+      salary: num("salary",0), langBonus: num("langBonus",0), attendBonus: num("attendBonus",0), otherNet: num("otherNet",0),
       // seçim değişmediyse mevcut döngü başlangıcı korunur
       cycleStart: f.elements.pos.value === "" || Number(f.elements.pos.value) === cyclePos() ? settings.cycleStart : addDays(todayStr(), -Number(f.elements.pos.value)),
       dayStart: g("dayStart").value || DEF.dayStart, nightStart: g("nightStart").value || DEF.nightStart,
       dayEarliestIn: g("dayEarliestIn").value || DEF.dayEarliestIn, dayLatestOut: g("dayLatestOut").value || DEF.dayLatestOut,
       nightEarliestIn: g("nightEarliestIn").value || DEF.nightEarliestIn, nightLatestOut: g("nightLatestOut").value || DEF.nightLatestOut,
-      shiftHours: num("shiftHours",DEF.shiftHours), yillikHours: num("yillikHours",DEF.yillikHours), baseHours: num("baseHours",DEF.baseHours),
+      shiftHours: num("shiftHours",DEF.shiftHours), yillikHours: num("yillikHours",DEF.yillikHours), baseDaily: num("baseDaily",DEF.baseDaily),
       divisor: num("divisor",DEF.divisor) || DEF.divisor, otMult: num("otMult",DEF.otMult),
       arifeHalf: g("arifeHalf").checked, holidays: g("holidays").value
     };
