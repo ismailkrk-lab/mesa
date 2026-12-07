@@ -507,8 +507,8 @@ function renderToday(){
   } else {
     h += `<div class="card">`;
     const slide = (k, cls) => `<div class="slide ${cls}" data-slide data-k="${k}" data-d="${date}"><span class="lbl2">Kaydırarak kaydet</span><div class="thumb" aria-hidden="true">➜</div></div>`;
-    if(!rec.in && !rec.out) h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Dokun: onaylı kayıt · Kaydır: anında kaydet</small></button>${slide("in","")}`;
-    else if(rec.in && !rec.out) h += `<button class="cta out" data-act="punch" data-k="out" data-d="${date}">${ICON.out}Çıkış Yap<small>Dokun: onaylı kayıt · Kaydır: anında kaydet</small></button>${slide("out","out")}`;
+    if(!rec.in && !rec.out) h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap</button>${slide("in","")}`;
+    else if(rec.in && !rec.out) h += `<button class="cta out" data-act="punch" data-k="out" data-d="${date}">${ICON.out}Çıkış Yap</button>${slide("out","out")}`;
     else if(rec.in && rec.out && c.valid) h += `<div class="note ok center" style="margin:0 0 14px;font-size:21px">✓ Kayıt tamam</div>`;
     h += `<div class="times"><div><span>GİRİŞ</span><b>${esc(rec.in || "--:--")}</b></div><div><span>ÇIKIŞ</span><b>${esc(rec.out || "--:--")}</b></div></div>`;
     if(c.open && c.valid){
