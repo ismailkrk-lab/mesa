@@ -52,6 +52,14 @@ button.cta{display:flex;flex-direction:column;align-items:center;justify-content
 button.cta.out{background:#c2410c;color:#fff;box-shadow:0 8px 24px rgba(194,65,12,.3)}
 button.cta small{font-size:15px;font-weight:500;opacity:.9}
 button.cta svg{width:38px;height:38px}
+button.cta.hold{--p:0;background-image:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,.32));background-repeat:no-repeat;background-size:calc(var(--p)*100%) 100%;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.slide{position:relative;height:60px;margin-top:12px;border-radius:30px;background:var(--accent-soft);border:2px solid var(--line);overflow:hidden;user-select:none;-webkit-user-select:none}
+.slide span.lbl2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:48px;font-weight:700;font-size:15px;color:var(--accent);pointer-events:none}
+.slide .thumb{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;touch-action:none;cursor:grab}
+.slide .thumb.back{transition:transform .2s}
+.slide.out .thumb{background:#c2410c;color:#fff}.slide.out span.lbl2{color:#c2410c}
+#toast.act{pointer-events:auto}#toast button{margin-left:12px;min-height:0;padding:6px 12px;border-radius:10px;background:var(--bg);color:var(--text);font-weight:700}
 input,select,textarea{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 input:focus,textarea:focus{border-color:var(--accent);outline:0}
 .lbl{display:block;font-weight:650;margin:14px 0 6px}
@@ -381,7 +389,11 @@ async function saveDay(date, data){
 /* ---------- Arayüz ---------- */
 const $app = document.getElementById("app"), $nav = document.getElementById("nav"), $dlg = document.getElementById("dlg"), $toast = document.getElementById("toast");
 let toastT;
-function toast(msg){ $toast.textContent = msg; $toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $toast.classList.remove("show"), 3200); }
+function toast(msg, undo){
+  $toast.textContent = msg; $toast.classList.toggle("act", !!undo);
+  if(undo){ const b = document.createElement("button"); b.textContent = "Geri al"; b.onclick = () => { $toast.classList.remove("show","act"); undo(); }; $toast.appendChild(b); }
+  $toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $toast.classList.remove("show","act"), undo ? 6000 : 3200);
+}
 
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const PLANE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`;
@@ -496,8 +508,9 @@ function renderToday(){
     h += `<button class="block" data-act="edit" data-d="${date}" style="margin-bottom:14px">Bugüne kayıt ekle</button>`;
   } else {
     h += `<div class="card">`;
-    if(!rec.in && !rec.out) h += `<button class="primary cta" data-act="punch" data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Şu anki saati kaydeder</small></button>`;
-    else if(rec.in && !rec.out) h += `<button class="cta out" data-act="punch" data-k="out" data-d="${date}">${ICON.out}Çıkış Yap<small>Şu anki saati kaydeder</small></button>`;
+    const slide = (k, cls) => `<div class="slide ${cls}" data-slide data-k="${k}" data-d="${date}"><span class="lbl2">Kaydırarak kaydet</span><div class="thumb" aria-hidden="true">➜</div></div>`;
+    if(!rec.in && !rec.out) h += `<button class="primary cta hold" data-act="punch" data-hold data-k="in" data-d="${date}">${ICON.in}Giriş Yap<small>Dokun: onaylı · 3 sn basılı tut: anında kaydet</small></button>${slide("in","")}`;
+    else if(rec.in && !rec.out) h += `<button class="cta out hold" data-act="punch" data-hold data-k="out" data-d="${date}">${ICON.out}Çıkış Yap<small>Dokun: onaylı · 3 sn basılı tut: anında kaydet</small></button>${slide("out","out")}`;
     else if(rec.in && rec.out && c.valid) h += `<div class="note ok center" style="margin:0 0 14px;font-size:21px">✓ Kayıt tamam</div>`;
     h += `<div class="times"><div><span>GİRİŞ</span><b>${esc(rec.in || "--:--")}</b></div><div><span>ÇIKIŞ</span><b>${esc(rec.out || "--:--")}</b></div></div>`;
     if(c.open && c.valid){
@@ -720,13 +733,58 @@ document.addEventListener("click", async e => {
   else if(a === "closeDlg") $dlg.close();
   else if(a === "clearDay"){ if(confirm("Bu günün kaydı silinsin mi?")){ await saveDay(el.dataset.d, {}); $dlg.close(); toast("Kayıt temizlendi"); } }
   else if(a === "logout"){ await signOut(auth); }
-  else if(a === "punch") openPunch(el.dataset.d, el.dataset.k);
+  else if(a === "punch"){ if(Date.now() < noClickUntil) return; openPunch(el.dataset.d, el.dataset.k); }
   else if(a === "confirmPunch"){
     const { d: date, k, t } = el.dataset, rec = { ...(days[date] || {}), [k]: t };
     el.disabled = true; $dlg.close();
     try{ await saveDay(date, rec); toast(k === "in" ? `✓ Giriş kaydedildi: ${t}` : `✓ Çıkış kaydedildi: ${t}`); }catch{}
   }
 });
+
+/* ---------- Hızlı kayıt: 3 sn basılı tut / kaydır ---------- */
+let busy = false, noClickUntil = 0;
+async function quickPunch(date, k){
+  if(k === "in" && earlyIn(date)){ openPunch(date, k); return; }   // erken girişte uyarı atlanmaz
+  const t = nowClock(), prev = days[date] ? { ...days[date] } : {};
+  try{
+    await saveDay(date, { ...prev, [k]: t });
+    toast(k === "in" ? `✓ Giriş kaydedildi: ${t}` : `✓ Çıkış kaydedildi: ${t}`, async () => { try{ await saveDay(date, prev); toast("Geri alındı"); }catch{} });
+  }catch{}
+}
+document.addEventListener("pointerdown", e => {
+  const btn = e.target.closest("[data-hold]");
+  if(btn && e.isPrimary){
+    busy = true; const t0 = performance.now(); let raf, done = false;
+    const step = () => {
+      const p = Math.min(1, (performance.now() - t0) / 3000);
+      btn.style.setProperty("--p", p);
+      if(p >= 1){ done = true; end(); noClickUntil = Date.now() + 800; if(navigator.vibrate) navigator.vibrate(60); quickPunch(btn.dataset.d, btn.dataset.k); }
+      else raf = requestAnimationFrame(step);
+    };
+    const end = () => {
+      cancelAnimationFrame(raf); busy = false;
+      removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    };
+    const up = () => { if(!done){ if(performance.now() - t0 > 500) noClickUntil = Date.now() + 400; btn.style.setProperty("--p", 0); end(); } };
+    addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    raf = requestAnimationFrame(step);
+    return;
+  }
+  const th = e.target.closest(".slide .thumb");
+  if(th && e.isPrimary){
+    const tr = th.parentElement, max = () => tr.clientWidth - th.offsetWidth - 8;
+    const x0 = e.clientX; let dx = 0; busy = true; th.classList.remove("back"); th.setPointerCapture(e.pointerId);
+    const mv = ev => { dx = Math.max(0, Math.min(max(), ev.clientX - x0)); th.style.transform = `translateX(${dx}px)`; };
+    const fin = ev => {
+      th.removeEventListener("pointermove", mv); th.removeEventListener("pointerup", fin); th.removeEventListener("pointercancel", fin);
+      busy = false;
+      if(ev.type === "pointerup" && dx >= max() * 0.92){ if(navigator.vibrate) navigator.vibrate(60); quickPunch(tr.dataset.d, tr.dataset.k).finally(() => { th.style.transform = ""; }); }
+      else { th.classList.add("back"); th.style.transform = ""; }
+    };
+    th.addEventListener("pointermove", mv); th.addEventListener("pointerup", fin); th.addEventListener("pointercancel", fin);
+  }
+});
+document.addEventListener("contextmenu", e => { if(e.target.closest("[data-hold]")) e.preventDefault(); });
 
 document.addEventListener("change", e => {
   const id = e.target.dataset?.show;
@@ -785,7 +843,7 @@ document.addEventListener("submit", async e => {
   }
 });
 
-setInterval(() => { if(user && view === "today" && !$dlg.open && !document.activeElement?.closest("form")) render(); }, 30000);
+setInterval(() => { if(user && view === "today" && !busy && !$dlg.open && !document.activeElement?.closest("form")) render(); }, 30000);
 
 /* ---------- Başlangıç ---------- */
 holidays = parseHol(DEF.holidays);
