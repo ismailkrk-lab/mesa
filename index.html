@@ -118,6 +118,17 @@ input:focus,textarea:focus{border-color:var(--accent);outline:0}
 .card.total{background:var(--accent);color:var(--accent-text);border:0}
 .total .n{font-size:42px;font-weight:800;line-height:1.1;margin:6px 0}
 
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.seg button{background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:14px}
+table.tbl{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+.tbl th,.tbl td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-weight:700}
+.tbl thead th{background:var(--soft);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tbl tr.off td{color:var(--muted)}
+.tbl tfoot td{font-weight:800;background:var(--soft);border-bottom:0}
+.tbl td.l{text-align:left}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 .mnav b{font-size:20px}
 .mnav button{width:60px;font-size:28px;line-height:1;background:var(--card);border:1px solid var(--line)}
@@ -288,7 +299,7 @@ function dayCalc0(date, ignoreRec){
   const S = settings, rec = ignoreRec ? {} : (days[date] || {});
   const sched = scheduled(date);
   const type = (rec.type && rec.type !== "auto") ? rec.type : sched;
-  const r = { date, type, sched, rec, hours:0, valid:true, issues:[], shortMin:0, shortTL:0, holHours:0, holTL:0, overMin:0, stayMin:0, open:false, effIn:null, reqOut:null };
+  const r = { date, type, sched, rec, hours:0, valid:true, issues:[], shortMin:0, shortTL:0, holHours:0, holTL:0, overMin:0, stayMin:0, spanMin:0, open:false, effIn:null, reqOut:null };
   if(type !== "gunduz" && type !== "gece"){
     // idari ve sosyal izin günleri 1 Temmuz 2026'dan itibaren çalışma süresine eklenir
     const counted = type === "yillik" || ((type === "mazeret" || type === "sosyal") && date >= "2026-07-01");
@@ -315,6 +326,7 @@ function dayCalc0(date, ignoreRec){
     if(outM != null){
       r.shortMin = Math.max(0, r.reqOut - outM);
       r.overMin = Math.max(0, outM - r.reqOut);           // bilgi amaçlı: ücrete yansımaz
+      r.spanMin = outM - inM;
       r.stayMin = Math.max(0, outM - (inM + 720));         // takvim listesi: gerçek girişe göre fazla kalma
       r.shortTL = r.shortMin * hourly() * S.otMult / 60;   // erken çıkış süresi fazla mesai saatinden düşer (bordro: Eylül 2026)
       r.hours = S.shiftHours - r.shortMin / 60;
@@ -400,6 +412,7 @@ const ICON = {
   today: svg('<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>'),
   cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   sum: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  rep: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
   set: svg('<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>'),
   gunduz: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>'),
   gece: svg('<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>'),
@@ -418,11 +431,12 @@ function render(){
   if(!user){ $nav.hidden = true; return renderLogin(); }
   $nav.hidden = false;
   $nav.innerHTML = `<div class="brand"><img src="${LOGO}" alt="">Mesai Takip</div>` +
-    [["today","Bugün"],["cal","Takvim"],["sum","Kazanç"],["set","Ayarlar"]]
+    [["today","Bugün"],["cal","Takvim"],["sum","Kazanç"],["rep","Rapor"],["set","Ayarlar"]]
     .map(([k,l]) => `<button data-act="view" data-v="${k}" class="${view===k?"on":""}" ${view===k?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("");
   if(view === "today") renderToday();
   else if(view === "cal") renderCal();
   else if(view === "sum") renderSum();
+  else if(view === "rep") renderRep();
   else renderSettings();
 }
 
@@ -628,6 +642,149 @@ function renderSum(){
   $app.innerHTML = h;
 }
 
+/* ---------- Rapor + Excel ---------- */
+let repMode = "ay";
+const stayOf = m => m.list.reduce((a,c) => a + c.stayMin, 0);
+const hm = n => `${Math.floor(n/60)}:${pad(n%60)}`;
+const dmy = d => `${d.slice(8)}.${d.slice(5,7)}.${d.slice(0,4)}`;
+function dayStatus(c){
+  if(!isShiftType(c.type)) return "";
+  if(!c.valid) return c.issues[0] || "Çalışılmamış sayıldı";
+  if(c.date < todayStr() && !c.rec.in) return "Kayıt yok (çalışılmış sayıldı)";
+  if(c.issues.length) return c.issues[0];
+  return "";
+}
+function repMonths(){   // seçili yılın bugüne kadar olan ayları
+  const y = month.slice(0,4), cur = todayStr().slice(0,7), out = [];
+  for(let i=1; i<=12; i++){ const ym = `${y}-${pad(i)}`; if(ym <= cur) out.push(ym); }
+  return out;
+}
+function repData(){
+  const S = settings;
+  const mk = ym => {
+    const m = monthCalc(ym, false), stay = stayOf(m);
+    return { ym, m, stay, base: S.salary + (S.langBonus||0) + (S.otherNet||0) + m.extra };
+  };
+  const yms = repMode === "ay" ? [month] : repMonths();
+  return yms.map(mk);
+}
+function dayLine(c){
+  const shift = isShiftType(c.type);
+  return { c, shift, label: shift && !c.rec.in && !c.rec.out ? (c.date < todayStr() ? "—" : "Planlı") : "",
+    span: c.spanMin > 0 ? hm(c.spanMin) : "", st: dayStatus(c) };
+}
+
+function renderRep(){
+  const data = repData(), isM = repMode === "ay", [y,mo] = month.split("-").map(Number);
+  const nav = isM ? monthNav() : `<div class="mnav"><button data-act="yr" data-n="-1" aria-label="Önceki yıl">‹</button><b>${y}</b><button data-act="yr" data-n="1" aria-label="Sonraki yıl">›</button></div>`;
+  let h = `<h1>Rapor</h1><p class="sub">Ay ya da yıl seç, tabloya bak, Excel'e aktar.</p>
+    <div class="seg"><button data-act="repmode" data-m="ay" class="${isM?"on":""}">Aylık</button><button data-act="repmode" data-m="yil" class="${isM?"":"on"}">Yıllık</button></div>${nav}
+    <button class="primary block" data-act="xlsx" style="margin-bottom:14px"${data.length ? "" : " disabled"}>⬇ Excel'e aktar (.xlsx)</button>`;
+  if(!data.length) h += `<div class="card note warn">Bu yıl için henüz kayıt dönemi yok.</div>`;
+  else if(isM){
+    const D = data[0], m = D.m, rows = m.list.map(dayLine);
+    h += `<div class="card"><div class="kv"><span>Vardiya</span><b>${m.shifts}</b></div>
+      <div class="kv"><span>Sayılan saat / sınır</span><b>${H(m.hours)} / ${H(m.base)}</b></div>
+      <div class="kv"><span>Ek ödeme (mesai + tatil)</span><b>${TL(m.extra)}</b></div>
+      <div class="kv"><span>Erken çıkış</span><b class="${m.shortMin?"warn-t":""}">${m.shortMin} dk</b></div>
+      <div class="kv" style="border:0"><span>Fazla kalma (gerçek girişe göre)</span><b class="ok-t">+${D.stay} dk (${durTxt(D.stay)})</b></div></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Gün</th><th>Tip</th><th>Giriş</th><th>Çıkış</th><th>Süre</th><th>Sayılan sa</th><th>Erken çık. dk</th><th>Fazla kalma dk</th><th class="l" style="text-align:left">Durum</th></tr></thead><tbody>` +
+      rows.map(r => { const c = r.c; return `<tr class="${r.shift?"":"off"}"><td>${+c.date.slice(8)} ${wday(c.date)}</td><td class="l">${SHORT[c.type]}</td>
+        <td>${esc(c.rec.in || "")}</td><td>${esc(c.rec.out || "")}</td><td>${r.span || r.label}</td><td>${c.hours ? H(c.hours) : ""}</td>
+        <td class="${c.shortMin?"warn-t":""}">${c.shortMin || ""}</td><td class="${c.stayMin?"ok-t":""}">${c.stayMin || ""}</td><td class="l small ${c.valid?"warn-t":"err-t"}">${esc(r.st)}</td></tr>`; }).join("") +
+      `</tbody><tfoot><tr><td>Toplam</td><td></td><td></td><td></td><td></td><td>${H(m.hours)}</td><td>${m.shortMin}</td><td>${D.stay}</td><td></td></tr></tfoot></table></div>`;
+  } else {
+    const T = data.reduce((a,D) => { a.sh += D.m.shifts; a.hr += D.m.hours; a.ot += D.m.otHours; a.otTL += D.m.otTL; a.hol += D.m.holTL; a.sm += D.m.shortMin; a.st += D.stay; a.ex += D.m.extra; return a; }, {sh:0,hr:0,ot:0,otTL:0,hol:0,sm:0,st:0,ex:0});
+    h += `<div class="card total"><div>${y} toplam ek ödeme</div><div class="n">${TL(T.ex)}</div><div class="small">Fazla kalma toplamı: +${T.st} dk (${durTxt(T.st)})</div></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Ay</th><th>Vardiya</th><th>Sayılan sa</th><th>F. mesai sa</th><th>F. mesai ₺</th><th>Tatil ₺</th><th>Erken çık. dk</th><th>Fazla kalma dk</th><th>Toplam ek ₺</th></tr></thead><tbody>` +
+      data.map(D => `<tr><td>${MONTHS[+D.ym.slice(5)-1]}</td><td>${D.m.shifts}</td><td>${H(D.m.hours)}</td><td>${H(D.m.otHours)}</td><td>${TL(D.m.otTL)}</td><td>${TL(D.m.holTL)}</td><td>${D.m.shortMin||""}</td><td>${D.stay||""}</td><td><b>${TL(D.m.extra)}</b></td></tr>`).join("") +
+      `</tbody><tfoot><tr><td>Toplam</td><td>${T.sh}</td><td>${H(T.hr)}</td><td>${H(T.ot)}</td><td>${TL(T.otTL)}</td><td>${TL(T.hol)}</td><td>${T.sm}</td><td>${T.st}</td><td>${TL(T.ex)}</td></tr></tfoot></table></div>
+      <p class="hint">Güncel ay dahil. Kaydı olmayan vardiyalar çalışılmış sayılır. Tutarlar Ayarlar'daki güncel maaşa göre hesaplanır.</p>`;
+  }
+  $app.innerHTML = h;
+}
+
+// --- Excel (.xlsx) üretimi: kütüphanesiz, sıkıştırmasız zip ---
+const CRC = (() => { const t = []; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = b => { let c = ~0; for(let i=0;i<b.length;i++) c = CRC[(c^b[i])&255]^(c>>>8); return ~c>>>0; };
+function zip(files){   // files: [[ad, metin]]
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = n => [n&255, n>>8&255], u32 = n => [n&255, n>>8&255, n>>16&255, n>>>24];
+  for(const [name, text] of files){
+    const nb = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+    const lh = new Uint8Array([0x50,0x4b,3,4, 20,0, 0,8, 0,0, 0,0, 0x21,0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(nb.length), 0,0]);
+    parts.push(lh, nb, d);
+    cen.push(new Uint8Array([0x50,0x4b,1,2, 20,0, 20,0, 0,8, 0,0, 0,0, 0x21,0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(nb.length), 0,0, 0,0, 0,0, 0,0, 0,0,0,0, ...u32(off)]), nb);
+    off += lh.length + nb.length + d.length;
+  }
+  const cl = cen.reduce((a,b) => a + b.length, 0);
+  const end = new Uint8Array([0x50,0x4b,5,6, 0,0, 0,0, ...u16(files.length), ...u16(files.length), ...u32(cl), ...u32(off), 0,0]);
+  return new Blob([...parts, ...cen, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+const xe = v => String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const colL = i => String.fromCharCode(65 + i);
+// hücre: null | metin | sayı | [değer, stil]   stiller: 1 başlık, 2 tam sayı, 3 ondalık, 4 TL, 5 kalın, 6 kalın tam, 7 kalın ondalık, 8 kalın TL, 9 başlık satırı
+function sheetXml(rows, widths){
+  const cell = (v, r, c) => {
+    let s = 0; if(Array.isArray(v)){ s = v[1]; v = v[0]; }
+    if(v == null || v === "") return s ? `<c r="${colL(c)}${r}" s="${s}"/>` : "";
+    const ref = `${colL(c)}${r}`;
+    return typeof v === "number" ? `<c r="${ref}" s="${s}"><v>${Math.round(v*1e6)/1e6}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  };
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((row,i) => `<row r="${i+1}">${row.map((v,c) => cell(v, i+1, c)).join("")}</row>`).join("")}</sheetData></worksheet>`;
+}
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0.00&quot; ₺&quot;"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B5C9E"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF1F8"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="1" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="165" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function buildXlsx(sheets){   // sheets: [[ad, satırlar, genişlikler]]
+  const n = sheets.length, R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  return zip([
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i) => `<sheet name="${xe(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i) => `<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", STYLES],
+    ...sheets.map((s,i) => [`xl/worksheets/sheet${i+1}.xml`, sheetXml(s[1], s[2])])
+  ]);
+}
+function exportXlsx(){
+  const data = repData(), isM = repMode === "ay", S = settings, [y] = month.split("-");
+  const HD = a => a.map(t => [t, 1]);
+  const dayHead = HD(["Tarih","Gün","Tip","Giriş","Çıkış","Kalınan süre (sa:dk)","Sayılan saat","Erken çıkış (dk)","Fazla kalma (dk)","Resmî tatil saati","Düzeltme (sa)","Resmî tatil","Not","Durum"]);
+  const dayRows = [], T = { h:0, s:0, st:0, hol:0 };
+  data.forEach(D => D.m.list.forEach(c => {
+    const r = dayLine(c);
+    dayRows.push([dmy(c.date), WDL[wday(c.date)], LABEL[c.type], c.rec.in || "", c.rec.out || "", r.span || r.label, [c.hours || 0, 3], [c.shortMin || 0, 2], [c.stayMin || 0, 2], [c.holHours || 0, 3], [Number(c.rec.adj) || 0, 3], holName(c.date) || "", c.rec.note || "", r.st]);
+    T.h += c.hours || 0; T.s += c.shortMin; T.st += c.stayMin; T.hol += c.holHours || 0;
+  }));
+  const tot = ["TOPLAM","","","","","",[T.h,7],[T.s,6],[T.st,6],[T.hol,7],"","","",""].map(v => Array.isArray(v) ? v : [v,5]);
+  const dayWidths = [12,12,14,8,8,14,12,12,12,12,12,18,24,36];
+  const sheets = [];
+  if(isM){
+    const D = data[0], m = D.m;
+    sheets.push(["Özet", [HD(["Kalem","Değer"]),
+      ["Dönem", `${MONTHS[+month.slice(5)-1]} ${y}`], ["Vardiya sayısı", [m.shifts,2]], ["Sayılan çalışma saati", [m.hours,3]], ["Aylık sınır (saat)", [m.base,3]],
+      ["Fazla mesai saati", [m.otHours,3]], ["Saatlik ücret", [S.salary ? hourly() : 0,4]], ["Fazla mesai tutarı", [m.otTL,4]],
+      ["Resmî tatil saati", [m.holHours,3]], ["Resmî tatil tutarı", [m.holTL,4]], ["Toplam ek ödeme", [m.extra,8]],
+      ["Erken çıkış (dk)", [m.shortMin,2]], ["Erken çıkış etkisi (fazla mesaiye dahil)", [m.shortTL,4]],
+      ["Fazla kalma, gerçek girişe göre (dk)", [D.stay,2]], ["Fazla kalma, bordro kartına göre (dk)", [m.overMin,2]],
+      ["Çalışılmamış sayılan gün", [m.invalid,2]], ["Kaydı olmayan geçmiş vardiya", [m.missing,2]],
+      ["Tahmini ay sonu net (güncel ayarlarla)", [D.base,8]]], [44,22]]);
+    sheets.push(["Günlük", [dayHead, ...dayRows, tot], dayWidths]);
+  } else {
+    const head = HD(["Ay","Vardiya","Sayılan saat","Sınır (saat)","Fazla mesai (saat)","Fazla mesai (₺)","Resmî tatil (saat)","Resmî tatil (₺)","Toplam ek (₺)","Erken çıkış (dk)","Fazla kalma, gerçek giriş (dk)","Fazla kalma, kart (dk)","Çalışılmamış gün","Kaydı olmayan vardiya"]);
+    const A = {sh:0,hr:0,ot:0,otTL:0,hh:0,hol:0,ex:0,sm:0,st:0,ov:0,iv:0,ms:0};
+    const rows = data.map(D => { const m = D.m;
+      A.sh+=m.shifts; A.hr+=m.hours; A.ot+=m.otHours; A.otTL+=m.otTL; A.hh+=m.holHours; A.hol+=m.holTL; A.ex+=m.extra; A.sm+=m.shortMin; A.st+=D.stay; A.ov+=m.overMin; A.iv+=m.invalid; A.ms+=m.missing;
+      return [MONTHS[+D.ym.slice(5)-1], [m.shifts,2], [m.hours,3], [m.base,3], [m.otHours,3], [m.otTL,4], [m.holHours,3], [m.holTL,4], [m.extra,4], [m.shortMin,2], [D.stay,2], [m.overMin,2], [m.invalid,2], [m.missing,2]]; });
+    const t = [["TOPLAM",5],[A.sh,6],[A.hr,7],["",5],[A.ot,7],[A.otTL,8],[A.hh,7],[A.hol,8],[A.ex,8],[A.sm,6],[A.st,6],[A.ov,6],[A.iv,6],[A.ms,6]];
+    sheets.push(["Aylık", [head, ...rows, t], [12,10,12,12,14,16,14,16,16,14,18,16,14,16]]);
+    sheets.push(["Günlük", [dayHead, ...dayRows, tot], dayWidths]);
+  }
+  const blob = buildXlsx(sheets), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = isM ? `mesai-${month}.xlsx` : `mesai-${y}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast("Excel dosyası hazırlandı");
+}
+
 function renderSettings(){
   const S = settings;
   const f = (id, label, val, type="text", extra="") => `<div><label class="lbl" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
@@ -727,6 +884,9 @@ document.addEventListener("click", async e => {
   const a = el.dataset.act;
   if(a === "view"){ view = el.dataset.v; render(); window.scrollTo(0,0); }
   else if(a === "mon"){ const [y,m] = month.split("-").map(Number); const t = new Date(y, m-1+Number(el.dataset.n), 1); month = `${t.getFullYear()}-${pad(t.getMonth()+1)}`; render(); }
+  else if(a === "repmode"){ repMode = el.dataset.m; render(); }
+  else if(a === "yr"){ const [y,m] = month.split("-").map(Number); month = `${y+Number(el.dataset.n)}-${pad(m)}`; render(); }
+  else if(a === "xlsx") exportXlsx();
   else if(a === "edit") openEdit(el.dataset.d);
   else if(a === "range") openRange();
   else if(a === "closeDlg") $dlg.close();
