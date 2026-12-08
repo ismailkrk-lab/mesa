@@ -288,7 +288,7 @@ function dayCalc0(date, ignoreRec){
   const S = settings, rec = ignoreRec ? {} : (days[date] || {});
   const sched = scheduled(date);
   const type = (rec.type && rec.type !== "auto") ? rec.type : sched;
-  const r = { date, type, sched, rec, hours:0, valid:true, issues:[], shortMin:0, shortTL:0, holHours:0, holTL:0, overMin:0, open:false, effIn:null, reqOut:null };
+  const r = { date, type, sched, rec, hours:0, valid:true, issues:[], shortMin:0, shortTL:0, holHours:0, holTL:0, overMin:0, stayMin:0, open:false, effIn:null, reqOut:null };
   if(type !== "gunduz" && type !== "gece"){
     // idari ve sosyal izin günleri 1 Temmuz 2026'dan itibaren çalışma süresine eklenir
     const counted = type === "yillik" || ((type === "mazeret" || type === "sosyal") && date >= "2026-07-01");
@@ -315,6 +315,7 @@ function dayCalc0(date, ignoreRec){
     if(outM != null){
       r.shortMin = Math.max(0, r.reqOut - outM);
       r.overMin = Math.max(0, outM - r.reqOut);           // bilgi amaçlı: ücrete yansımaz
+      r.stayMin = Math.max(0, outM - (inM + 720));         // takvim listesi: gerçek girişe göre fazla kalma
       r.shortTL = r.shortMin * hourly() * S.otMult / 60;   // erken çıkış süresi fazla mesai saatinden düşer (bordro: Eylül 2026)
       r.hours = S.shiftHours - r.shortMin / 60;
     }
@@ -546,7 +547,7 @@ function dayRowHtml(c){
     if(c.rec.in || c.rec.out) info = `<span><b>${esc(c.rec.in || "?")} → ${esc(c.rec.out || "?")}</b></span>`;
     else info = past ? `<span class="warn-t">Kayıt yok</span>` : `<span class="muted">Planlı</span>`;
     if(c.shortMin > 0) info += `<div class="small warn-t">${c.shortMin} dk erken çıkış (≈${TL(c.shortTL)})</div>`;
-    else if(c.overMin > 0) info += `<div class="small ok-t">+${c.overMin} dk fazla kalmış</div>`;
+    else if(c.stayMin > 0) info += `<div class="small ok-t">+${c.stayMin} dk fazla kalmış</div>`;
     if(!c.valid) info += `<div class="small err-t">Çalışılmamış sayılır</div>`;
     else if(c.issues.length) info += `<div class="small warn-t">⚠ ${esc(c.issues[0])}</div>`;
   } else if(c.hours) info = `<span class="muted">${H(c.hours)} saat sayılır</span>`;
